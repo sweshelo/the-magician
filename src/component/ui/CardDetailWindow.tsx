@@ -5,7 +5,7 @@ import classNames from 'classnames';
 import { defaultUIColors, getColorCode } from '@/helper/color';
 import Image from 'next/image';
 import { useSystemContext } from '@/hooks/system/hooks';
-import { Dispatch, SetStateAction, useCallback, useEffect, useRef, useState } from 'react';
+import { Dispatch, SetStateAction, useCallback, useState } from 'react';
 import keywordsData from '@/submodule/suit/catalog/keywords.json';
 import { BattleIconDetail } from './BattleIconsView';
 import { Tooltip } from 'react-tooltip';
@@ -51,45 +51,41 @@ export const CardDetailWindow = ({ x = 0, y = 0 }: CardDetailWindowProps) => {
   const [abilitySize, setAbilitySize] = useState(ABILITY_SIZE);
   const [imageSize, setImageSize] = useState(IMAGE_SIZE);
   const [abilityMode, setAbilityMode] = useState(true);
-  const [previousCard, setPreviousCard] = useState<ICard | undefined>(undefined);
+  // 関連カード遷移の履歴: 遷移元カード (previous) と、遷移で表示したカード (current)
+  const [history, setHistory] = useState<{ previous: ICard; current: ICard } | undefined>(
+    undefined
+  );
+  // 前回レンダー時にウィンドウが開いていたか（閉じて再度開いたときの検出用）
+  const [wasOpen, setWasOpen] = useState(detailCard !== undefined);
 
   // 現在のモードに応じたサイズを取得
   const currentSize = abilityMode ? abilitySize : imageSize;
   const setCurrentSize = abilityMode ? setAbilitySize : setImageSize;
 
-  // 内部ナビゲーションかどうかを追跡
-  const isInternalNavigation = useRef(false);
-  // 前回のdetailCardを追跡（閉じて再度開いたときの検出用）
-  const prevDetailCard = useRef(detailCard);
-
-  // 外部からカードが変更された場合、履歴をクリア
-  useEffect(() => {
-    if (!isInternalNavigation.current) {
-      setPreviousCard(undefined);
-    }
-    isInternalNavigation.current = false;
-  }, [detailCard?.catalogId]);
+  // 表示中のカードが遷移で表示したカードそのものである場合のみ履歴を有効とする。
+  // 外部からカードが変更された（閉じて開き直した場合を含む）ときは別オブジェクトになるため無効になる。
+  const previousCard = history && history.current === detailCard ? history.previous : undefined;
 
   // カードが閉じられた後に再度開かれた場合、位置をリセット
-  useEffect(() => {
-    if (prevDetailCard.current === undefined && detailCard !== undefined) {
+  // (レンダー中に前回値と比較して state を調整する: https://react.dev/learn/you-might-not-need-an-effect)
+  const isOpen = detailCard !== undefined;
+  if (wasOpen !== isOpen) {
+    setWasOpen(isOpen);
+    if (isOpen) {
       setPosition(detailPosition);
     }
-    prevDetailCard.current = detailCard;
-  }, [detailCard, detailPosition]);
+  }
 
   // 関連カードに遷移する際、現在のカードを履歴に保存
   const navigateToRelatedCard = useCallback(
     (newCatalogId: string) => {
-      if (detailCard) {
-        setPreviousCard(detailCard);
-      }
-      isInternalNavigation.current = true;
-      setDetailCard({
+      const next: ICard = {
         id: `related-${newCatalogId}`,
         catalogId: newCatalogId,
         lv: 1,
-      });
+      };
+      setHistory(detailCard ? { previous: detailCard, current: next } : undefined);
+      setDetailCard(next);
     },
     [detailCard, setDetailCard]
   );
@@ -97,51 +93,53 @@ export const CardDetailWindow = ({ x = 0, y = 0 }: CardDetailWindowProps) => {
   // 前のカードに戻る
   const goBackToPreviousCard = useCallback(() => {
     if (previousCard) {
-      isInternalNavigation.current = true;
       setDetailCard(previousCard);
-      setPreviousCard(undefined);
+      setHistory(undefined);
     }
   }, [previousCard, setDetailCard]);
 
   // If no card is selected, don't render anything
   if (!detailCard) return null;
 
+  // react-rnd は親要素の getBoundingClientRect() を基準にオフセットを計算するため、
+  // 親がスクロールに追従して動くと位置がずれる。ビューポートに固定した親で包み、基準を (0, 0) に保つ。
   return (
-    <Rnd
-      style={{ position: 'fixed' }}
-      size={currentSize}
-      position={position}
-      onDragStop={(_e, d) => setPosition({ x: d.x, y: d.y })}
-      onResizeStop={(_e, _direction, ref, _delta, newPosition) => {
-        setCurrentSize({ width: ref.offsetWidth, height: ref.offsetHeight });
-        setPosition(newPosition);
-      }}
-      minWidth={abilityMode ? 320 : IMAGE_SIZE.width}
-      minHeight={abilityMode ? 280 : IMAGE_SIZE.height}
-      maxWidth={abilityMode ? 600 : IMAGE_SIZE.width}
-      maxHeight={abilityMode ? 500 : IMAGE_SIZE.height}
-      dragHandleClassName="drag-handle"
-      enableResizing={abilityMode ? { bottomRight: true } : false}
-      className={`${defaultUIColors.playerInfoBackground} rounded-lg shadow-lg z-50 border ${defaultUIColors.border} overflow-hidden`}
-    >
-      <div className="flex flex-col h-full w-full">
-        <AbilityPane
-          catalogId={detailCard.catalogId}
-          setDetailCard={setDetailCard}
-          abilityMode={abilityMode}
-          setAbilityMode={setAbilityMode}
-          onNavigateToRelated={navigateToRelatedCard}
-          previousCard={previousCard}
-          onGoBack={goBackToPreviousCard}
-        />
-        {/* リサイズハンドル（AbilityModeのみ表示） */}
-        {abilityMode && (
-          <div className="absolute bottom-0 right-0 w-4 h-4 cursor-se-resize flex items-center justify-center text-gray-500 text-xs">
-            ⋱
-          </div>
-        )}
-      </div>
-    </Rnd>
+    <div className="fixed inset-0 z-50 pointer-events-none">
+      <Rnd
+        size={currentSize}
+        position={position}
+        onDragStop={(_e, d) => setPosition({ x: d.x, y: d.y })}
+        onResizeStop={(_e, _direction, ref, _delta, newPosition) => {
+          setCurrentSize({ width: ref.offsetWidth, height: ref.offsetHeight });
+          setPosition(newPosition);
+        }}
+        minWidth={abilityMode ? 320 : IMAGE_SIZE.width}
+        minHeight={abilityMode ? 280 : IMAGE_SIZE.height}
+        maxWidth={abilityMode ? 600 : IMAGE_SIZE.width}
+        maxHeight={abilityMode ? 500 : IMAGE_SIZE.height}
+        dragHandleClassName="drag-handle"
+        enableResizing={abilityMode ? { bottomRight: true } : false}
+        className={`${defaultUIColors.playerInfoBackground} pointer-events-auto rounded-lg shadow-lg z-50 border ${defaultUIColors.border} overflow-hidden`}
+      >
+        <div className="flex flex-col h-full w-full">
+          <AbilityPane
+            catalogId={detailCard.catalogId}
+            setDetailCard={setDetailCard}
+            abilityMode={abilityMode}
+            setAbilityMode={setAbilityMode}
+            onNavigateToRelated={navigateToRelatedCard}
+            previousCard={previousCard}
+            onGoBack={goBackToPreviousCard}
+          />
+          {/* リサイズハンドル（AbilityModeのみ表示） */}
+          {abilityMode && (
+            <div className="absolute bottom-0 right-0 w-4 h-4 cursor-se-resize flex items-center justify-center text-gray-500 text-xs">
+              ⋱
+            </div>
+          )}
+        </div>
+      </Rnd>
+    </div>
   );
 };
 
