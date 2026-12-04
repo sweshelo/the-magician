@@ -101,42 +101,45 @@ export const CardDetailWindow = ({ x = 0, y = 0 }: CardDetailWindowProps) => {
   // If no card is selected, don't render anything
   if (!detailCard) return null;
 
+  // react-rnd は親要素の getBoundingClientRect() を基準にオフセットを計算するため、
+  // 親がスクロールに追従して動くと位置がずれる。ビューポートに固定した親で包み、基準を (0, 0) に保つ。
   return (
-    <Rnd
-      style={{ position: 'fixed' }}
-      size={currentSize}
-      position={position}
-      onDragStop={(_e, d) => setPosition({ x: d.x, y: d.y })}
-      onResizeStop={(_e, _direction, ref, _delta, newPosition) => {
-        setCurrentSize({ width: ref.offsetWidth, height: ref.offsetHeight });
-        setPosition(newPosition);
-      }}
-      minWidth={abilityMode ? 320 : IMAGE_SIZE.width}
-      minHeight={abilityMode ? 280 : IMAGE_SIZE.height}
-      maxWidth={abilityMode ? 600 : IMAGE_SIZE.width}
-      maxHeight={abilityMode ? 500 : IMAGE_SIZE.height}
-      dragHandleClassName="drag-handle"
-      enableResizing={abilityMode ? { bottomRight: true } : false}
-      className={`${defaultUIColors.playerInfoBackground} rounded-lg shadow-lg z-50 border ${defaultUIColors.border} overflow-hidden`}
-    >
-      <div className="flex flex-col h-full w-full">
-        <AbilityPane
-          catalogId={detailCard.catalogId}
-          setDetailCard={setDetailCard}
-          abilityMode={abilityMode}
-          setAbilityMode={setAbilityMode}
-          onNavigateToRelated={navigateToRelatedCard}
-          previousCard={previousCard}
-          onGoBack={goBackToPreviousCard}
-        />
-        {/* リサイズハンドル（AbilityModeのみ表示） */}
-        {abilityMode && (
-          <div className="absolute bottom-0 right-0 w-4 h-4 cursor-se-resize flex items-center justify-center text-gray-500 text-xs">
-            ⋱
-          </div>
-        )}
-      </div>
-    </Rnd>
+    <div className="fixed inset-0 z-50 pointer-events-none">
+      <Rnd
+        size={currentSize}
+        position={position}
+        onDragStop={(_e, d) => setPosition({ x: d.x, y: d.y })}
+        onResizeStop={(_e, _direction, ref, _delta, newPosition) => {
+          setCurrentSize({ width: ref.offsetWidth, height: ref.offsetHeight });
+          setPosition(newPosition);
+        }}
+        minWidth={abilityMode ? 320 : IMAGE_SIZE.width}
+        minHeight={abilityMode ? 280 : IMAGE_SIZE.height}
+        maxWidth={abilityMode ? 600 : IMAGE_SIZE.width}
+        maxHeight={abilityMode ? 500 : IMAGE_SIZE.height}
+        dragHandleClassName="drag-handle"
+        enableResizing={abilityMode ? { bottomRight: true } : false}
+        className={`${defaultUIColors.playerInfoBackground} pointer-events-auto rounded-lg shadow-lg z-50 border ${defaultUIColors.border} overflow-hidden`}
+      >
+        <div className="flex flex-col h-full w-full">
+          <AbilityPane
+            catalogId={detailCard.catalogId}
+            setDetailCard={setDetailCard}
+            abilityMode={abilityMode}
+            setAbilityMode={setAbilityMode}
+            onNavigateToRelated={navigateToRelatedCard}
+            previousCard={previousCard}
+            onGoBack={goBackToPreviousCard}
+          />
+          {/* リサイズハンドル（AbilityModeのみ表示） */}
+          {abilityMode && (
+            <div className="absolute bottom-0 right-0 w-4 h-4 cursor-se-resize flex items-center justify-center text-gray-500 text-xs">
+              ⋱
+            </div>
+          )}
+        </div>
+      </Rnd>
+    </div>
   );
 };
 
