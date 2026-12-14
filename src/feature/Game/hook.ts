@@ -7,7 +7,11 @@ import { useWebSocket } from '@/hooks/websocket/hooks';
 import { usePlayerIdentity } from '@/hooks/player-identity';
 import { LocalStorageHelper } from '@/service/local-storage';
 import { Message, PlayerEntryPayload } from '@/submodule/suit/types';
+import type { LeaveRoomRequestPayload } from '@/submodule/suit/types/message/payload/server';
 import { useCallback, useEffect, useRef, useState } from 'react';
+
+/** いま画面に出ているゲームのルーム（StrictMode でのマウントし直しを、画面を離れたのと見分ける） */
+let mountedRoomId: string | undefined;
 
 interface Props {
   id: string;
@@ -93,7 +97,22 @@ export const useGameComponentHook = ({ id }: Props) => {
 
   // アンマウント時のクリーンアップ（コンポーネント破棄時のみ実行）
   useEffect(() => {
+    mountedRoomId = id;
     return () => {
+      // ゲームの画面を離れたら、ルームから明示的に抜ける。
+      // 接続は次の試合でも使い続けるので、抜けないとサーバには前のルームに接続中として残る
+      mountedRoomId = undefined;
+      const ws = websocketRef.current;
+      if (ws && isJoined.current) {
+        setTimeout(() => {
+          // すぐに同じルームでマウントし直された（StrictMode）なら抜けない
+          if (mountedRoomId === id || !ws.isConnected()) return;
+          ws.send({
+            action: { handler: 'room', type: 'leave' },
+            payload: { type: 'LeaveRoomRequest', roomId: id },
+          } satisfies Message<LeaveRoomRequestPayload>);
+        }, 0);
+      }
       if (websocketRef.current && registeredHandlerRef.current) {
         websocketRef.current.off('message', registeredHandlerRef.current);
         registeredHandlerRef.current = null;
