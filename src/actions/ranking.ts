@@ -23,6 +23,8 @@ async function fetchAllMatches(
       .from('matches')
       .select('player1_deck, player2_deck')
       .not('matching_mode', 'is', null)
+      // デバッグ操作を許可したルールの対戦は集計しない
+      .eq('stats_excluded', false)
       .range(offset, offset + PAGE_SIZE - 1);
 
     if (from) {

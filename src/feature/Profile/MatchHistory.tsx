@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Pagination } from '@/component/ui/Pagination';
 import { DeckFullPreview } from '@/feature/Profile/DeckFullPreview';
 import type { MatchWithOpponent } from '@/actions/profile';
+import { MatchingModeLabel } from '@/component/ui/MatchingModeLabel';
 
 function ResultBadge({ result }: { result: 'win' | 'lose' | 'unknown' }) {
   const styles = {
@@ -20,11 +21,6 @@ function ResultBadge({ result }: { result: 'win' | 'lose' | 'unknown' }) {
       {labels[result]}
     </span>
   );
-}
-
-function MatchingModeBadge({ mode }: { mode: string | null }) {
-  if (!mode) return <span className="text-gray-400 text-xs">-</span>;
-  return <span className="text-xs text-gray-600">{mode}</span>;
 }
 
 export function MatchHistory({
@@ -101,7 +97,7 @@ export function MatchHistory({
                       <ResultBadge result={match.result} />
                     </td>
                     <td className="px-4 py-3 hidden sm:table-cell">
-                      <MatchingModeBadge mode={match.matching_mode} />
+                      <MatchingModeLabel mode={match.matching_mode} />
                     </td>
                     <td className="px-4 py-3 hidden sm:table-cell">
                       <span className="text-sm text-gray-600">{match.total_rounds ?? '-'}</span>

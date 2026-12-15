@@ -3,53 +3,15 @@
 import { useCallback, useMemo } from 'react';
 import { Button } from '@/component/interface/button';
 import { useDeck } from '@/hooks/deck';
-import type { MatchingMode } from '@/submodule/suit/types/message/payload/server';
+import type { MatchingMode, MatchingModeDefinition } from '@/submodule/suit/types';
 import master from '@/submodule/suit/catalog/catalog';
-import { useOriginalityMap } from '@/hooks/originality';
+import { validateDeckForMode } from '@/submodule/suit/matching';
 import { Tooltip } from 'react-tooltip';
-
-interface ModeInfoTag {
-  text: string;
-  color: string;
-}
-
-interface ModeInfo {
-  mode: MatchingMode;
-  label: string;
-  description: string;
-  tags?: ModeInfoTag[];
-}
-
-const MODES: ModeInfo[] = [
-  {
-    mode: 'freedom',
-    label: 'FREEDOM',
-    description: '制限なし。全カード使用可能。',
-  },
-  {
-    mode: 'standard',
-    label: 'STANDARD',
-    description: 'Ver.1.2以降のカードのみ。同名カード3枚まで。',
-  },
-  {
-    mode: 'legacy',
-    label: 'LEGACY',
-    description: 'Ver.1.4EX3以前のルール／カードプールに準拠。',
-  },
-  {
-    mode: 'limited',
-    label: 'LIMITED',
-    description: 'デッキ合計オリジナリティ100以上必須。',
-    tags: [
-      {
-        color: 'blue',
-        text: '無料',
-      },
-    ],
-  },
-];
+import { getModeTags, MODE_TAG_CLASSES } from './modeTag';
 
 interface Props {
+  modes: MatchingModeDefinition[];
+  modesLoaded: boolean;
   onSelectMode: (mode: MatchingMode) => void;
   onCancel: () => void;
   isLoading: boolean;
@@ -73,6 +35,8 @@ const getIndicatorTooltip = (isValid: boolean, queueCount: number): string => {
 };
 
 export const ModeSelector = ({
+  modes,
+  modesLoaded,
   onSelectMode,
   onCancel,
   isLoading,
@@ -80,36 +44,28 @@ export const ModeSelector = ({
   activeGames,
 }: Props) => {
   const { mainDeck, isLoading: isDeckLoading } = useDeck();
-  const { opMap } = useOriginalityMap();
 
-  const deckValidation = useMemo<Record<MatchingMode, boolean>>(() => {
-    if (!mainDeck) {
-      return {
-        freedom: false,
-        standard: false,
-        legacy: false,
-        limited: false,
-      };
+  // サーバと同じ判定（suit の validateDeckForMode）でデッキが条件を満たすか調べる
+  const deckErrors = useMemo<Record<MatchingMode, string | null>>(() => {
+    const result: Record<MatchingMode, string | null> = {};
+    for (const mode of modes) {
+      if (!mainDeck) {
+        result[mode.id] = 'メインデッキが設定されていません';
+        continue;
+      }
+      const validation = validateDeckForMode(mode, mainDeck, cardId => master.get(cardId));
+      result[mode.id] = validation.valid ? null : (validation.errors[0]?.message ?? '条件不適合');
     }
-    return {
-      freedom: true,
-      standard: !mainDeck.cards.some(cardId => (master.get(cardId)?.info.version ?? 0) < 6),
-      legacy: !mainDeck.cards.some(cardId => (master.get(cardId)?.info.version ?? 0) > 14),
-      limited:
-        [...(mainDeck.jokers ?? []), ...mainDeck.cards].reduce(
-          (sum, cardId) => (opMap[cardId] ?? 0) + sum,
-          0
-        ) >= 100,
-    };
-  }, [mainDeck, opMap]);
+    return result;
+  }, [mainDeck, modes]);
 
   const handleSelectMode = useCallback(
     (mode: MatchingMode) => {
       if (!mainDeck) return;
-      if (!deckValidation[mode]) return;
+      if (deckErrors[mode] !== null) return;
       onSelectMode(mode);
     },
-    [mainDeck, deckValidation, onSelectMode]
+    [mainDeck, deckErrors, onSelectMode]
   );
 
   return (
@@ -127,8 +83,18 @@ export const ModeSelector = ({
       <div className="text-center text-gray-400">現在{activeGames}組が対戦中です</div>
 
       <div className="grid grid-cols-1 gap-3">
-        {MODES.map(({ mode, label, description, tags }) => {
-          const isValid = deckValidation[mode];
+        {modesLoaded && modes.length === 0 && (
+          <p className="text-center text-sm text-gray-500">現在受け付けているモードはありません</p>
+        )}
+        {!modesLoaded && (
+          <p className="text-center text-sm text-gray-500">モードを読み込んでいます...</p>
+        )}
+        {modes.map(modeDefinition => {
+          const { id: mode, displayName: label, description } = modeDefinition;
+          const tags = getModeTags(modeDefinition);
+          const deckError = deckErrors[mode] ?? null;
+          const isValid = deckError === null;
+          const queueCount = queueCounts[mode] ?? 0;
           const isDisabled = !mainDeck || !isValid || isLoading || isDeckLoading;
           const isDeckInvalid = !!mainDeck && !isValid;
 
@@ -150,10 +116,10 @@ export const ModeSelector = ({
                 <div>
                   <div className="flex items-center justify-start">
                     <div className="font-medium text-gray-800">{label}</div>
-                    {tags?.map(tag => (
+                    {tags.map(tag => (
                       <div
                         key={tag.text}
-                        className={`ml-2 px-1 rounded-sm text-xs border-2 border-${tag.color}-500 text-${tag.color}-500`}
+                        className={`ml-2 px-1 rounded-sm text-xs border-2 ${MODE_TAG_CLASSES[tag.color]}`}
                       >
                         {tag.text}
                       </div>
@@ -164,19 +130,19 @@ export const ModeSelector = ({
                 <div
                   className={`
                     w-5 h-5 rounded-full flex-shrink-0 ml-3
-                    ${getIndicatorColor(isValid, queueCounts[mode])}
+                    ${getIndicatorColor(isValid, queueCount)}
                   `}
-                  title={getIndicatorTooltip(isValid, queueCounts[mode])}
-                  data-tooltip-id={mode}
+                  title={getIndicatorTooltip(isValid, queueCount)}
+                  data-tooltip-id={`mode-${mode}`}
                 />
-                <Tooltip id={mode}>
+                <Tooltip id={`mode-${mode}`}>
                   {isDeckInvalid && (
                     <>
-                      デッキが条件を満たしていません
+                      デッキが条件を満たしていません: {deckError}
                       <br />
                     </>
                   )}
-                  {queueCounts[mode] > 0
+                  {queueCount > 0
                     ? 'マッチング待ちのプレイヤーがいます！'
                     : 'マッチング待ちのプレイヤーはいません'}
                 </Tooltip>

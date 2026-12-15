@@ -13,8 +13,21 @@ import { useStatusChange } from '@/hooks/status-change';
 import { useSelfId } from '@/hooks/player-identity';
 import { Button } from '../interface/button';
 import master from '@/submodule/suit/catalog/catalog';
+import { isDebugActionAllowed } from '@/submodule/suit/matching';
+import { useRule } from '@/hooks/game/hooks';
 
+/**
+ * デバッグ操作用のダイアログ
+ * ルールでデバッグ操作が許可されている（debug.enable かつ debug.actions が false でない）ときだけ表示する。
+ * 情報公開だけのデバッグ設定では表示しない。
+ */
 export const DebugDialog = () => {
+  const rule = useRule();
+  if (!isDebugActionAllowed(rule)) return null;
+  return <DebugDialogContent />;
+};
+
+const DebugDialogContent = () => {
   const { send } = useWebSocketGame();
   const { play, setVolume, getVolume, bgm, stopBgm, isPlaying } = useSoundV2();
   const { cursorCollisionSize, setCursorCollisionSize, setOperable } = useSystemContext();

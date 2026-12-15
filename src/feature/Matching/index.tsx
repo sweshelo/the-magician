@@ -137,6 +137,8 @@ export const Matching = () => {
     return (
       <div className="p-4 bg-white rounded-lg shadow-md max-w-lg mx-auto">
         <ModeSelector
+          modes={state.modes}
+          modesLoaded={state.modesLoaded}
           onSelectMode={handleSelectMode}
           onCancel={handleCancel}
           isLoading={isLoading}
@@ -151,7 +153,7 @@ export const Matching = () => {
     return (
       <div className="p-4 bg-white rounded-lg shadow-md max-w-lg mx-auto">
         <WaitingScreen
-          mode={state.mode}
+          modeName={state.modes.find(m => m.id === state.mode)?.displayName ?? state.mode}
           position={state.position}
           onCancel={handleCancel}
           isCanceling={isCanceling}

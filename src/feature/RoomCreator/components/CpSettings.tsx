@@ -4,14 +4,19 @@ import { NumberInput } from '@/component/interface/numberInput';
 import { SettingsGroup } from '@/component/interface/settingsGroup';
 import { Toggle } from '@/component/interface/toggle';
 import { UseFormRegister } from 'react-hook-form';
-import { RoomCreatorFormParams } from '../type';
+import { ExtendedRule, RoomCreatorFormParams } from '../type';
 import { DEFAULT_ROOM_SETTINGS } from '../../../constants/room';
 
 interface CpSettingsProps {
   register: UseFormRegister<RoomCreatorFormParams>;
+  /** 入力欄の初期値（省略時はルーム作成の既定値） */
+  defaults?: ExtendedRule;
 }
 
-export const CpSettings: React.FC<CpSettingsProps> = ({ register }) => {
+export const CpSettings: React.FC<CpSettingsProps> = ({
+  register,
+  defaults = DEFAULT_ROOM_SETTINGS.rule,
+}) => {
   return (
     <SettingsGroup title="CP設定">
       <NumberInput
@@ -19,7 +24,7 @@ export const CpSettings: React.FC<CpSettingsProps> = ({ register }) => {
         description="ゲーム開始時のCP"
         min={0}
         max={10}
-        defaultValue={DEFAULT_ROOM_SETTINGS.rule.system.cp.init}
+        defaultValue={defaults.system.cp.init}
         registration={register('rule.system.cp.init', { valueAsNumber: true })}
       />
       <NumberInput
@@ -27,7 +32,7 @@ export const CpSettings: React.FC<CpSettingsProps> = ({ register }) => {
         description="ターン開始時に増加するCP (総増加量: 初期値 + ラウンド数 × 増加量 ≦ 最大値)"
         min={0}
         max={5}
-        defaultValue={DEFAULT_ROOM_SETTINGS.rule.system.cp.increase}
+        defaultValue={defaults.system.cp.increase}
         registration={register('rule.system.cp.increase', { valueAsNumber: true })}
       />
       <NumberInput
@@ -35,7 +40,7 @@ export const CpSettings: React.FC<CpSettingsProps> = ({ register }) => {
         description="ターン開始時に増加するCPの最大値"
         min={1}
         max={20}
-        defaultValue={DEFAULT_ROOM_SETTINGS.rule.system.cp.max}
+        defaultValue={defaults.system.cp.max}
         registration={register('rule.system.cp.max', { valueAsNumber: true })}
       />
       <NumberInput
@@ -43,14 +48,14 @@ export const CpSettings: React.FC<CpSettingsProps> = ({ register }) => {
         description="ストック可能なCPの最大値"
         min={1}
         max={20}
-        defaultValue={DEFAULT_ROOM_SETTINGS.rule.system.cp.ceil}
+        defaultValue={defaults.system.cp.ceil}
         registration={register('rule.system.cp.ceil', { valueAsNumber: true })}
       />
       <Toggle
         label="CPの持ち越し"
         description="未使用のCPを次のラウンドに持ち越せるようにする"
         registration={register('rule.system.cp.carryover')}
-        defaultChecked={DEFAULT_ROOM_SETTINGS.rule.system.cp.carryover}
+        defaultChecked={defaults.system.cp.carryover}
       />
     </SettingsGroup>
   );

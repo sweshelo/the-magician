@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Pagination } from '@/component/ui/Pagination';
 import { DeckFullPreview } from '@/feature/Profile/DeckFullPreview';
 import type { GlobalMatchEntry } from '@/actions/profile';
+import { MatchingModeLabel } from '@/component/ui/MatchingModeLabel';
 
 function WinnerBadge({
   playerIndex,
@@ -132,11 +133,7 @@ export function GlobalMatchHistory({
                         : '-'}
                     </td>
                     <td className="px-4 py-3 hidden sm:table-cell">
-                      {match.matching_mode ? (
-                        <span className="text-xs text-gray-600">{match.matching_mode}</span>
-                      ) : (
-                        <span className="text-gray-400 text-xs">-</span>
-                      )}
+                      <MatchingModeLabel mode={match.matching_mode} />
                     </td>
                     <td className="px-4 py-3 hidden sm:table-cell">
                       <span className="text-sm text-gray-600">{match.total_rounds ?? '-'}</span>

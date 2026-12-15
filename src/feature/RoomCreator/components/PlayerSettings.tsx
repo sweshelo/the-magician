@@ -3,14 +3,19 @@
 import { NumberInput } from '@/component/interface/numberInput';
 import { SettingsGroup } from '@/component/interface/settingsGroup';
 import { UseFormRegister } from 'react-hook-form';
-import { RoomCreatorFormParams } from '../type';
+import { ExtendedRule, RoomCreatorFormParams } from '../type';
 import { DEFAULT_ROOM_SETTINGS } from '../../../constants/room';
 
 interface PlayerSettingsProps {
   register: UseFormRegister<RoomCreatorFormParams>;
+  /** 入力欄の初期値（省略時はルーム作成の既定値） */
+  defaults?: ExtendedRule;
 }
 
-export const PlayerSettings: React.FC<PlayerSettingsProps> = ({ register }) => {
+export const PlayerSettings: React.FC<PlayerSettingsProps> = ({
+  register,
+  defaults = DEFAULT_ROOM_SETTINGS.rule,
+}) => {
   return (
     <SettingsGroup title="プレイヤー設定">
       <NumberInput
@@ -18,7 +23,7 @@ export const PlayerSettings: React.FC<PlayerSettingsProps> = ({ register }) => {
         description="初期ライフポイント"
         min={1}
         max={20}
-        defaultValue={DEFAULT_ROOM_SETTINGS.rule.player.max.life}
+        defaultValue={defaults.player.max.life}
         registration={register('rule.player.max.life', { valueAsNumber: true })}
       />
       <NumberInput
@@ -26,7 +31,7 @@ export const PlayerSettings: React.FC<PlayerSettingsProps> = ({ register }) => {
         description="最大手札枚数 ※何枚でもプレイには問題ありませんが12枚以上にするとUIが崩れます"
         min={1}
         max={15}
-        defaultValue={DEFAULT_ROOM_SETTINGS.rule.player.max.hand}
+        defaultValue={defaults.player.max.hand}
         registration={register('rule.player.max.hand', { valueAsNumber: true })}
       />
       <NumberInput
@@ -34,7 +39,7 @@ export const PlayerSettings: React.FC<PlayerSettingsProps> = ({ register }) => {
         description="セット可能なトリガーの最大枚数"
         min={0}
         max={10}
-        defaultValue={DEFAULT_ROOM_SETTINGS.rule.player.max.trigger}
+        defaultValue={defaults.player.max.trigger}
         registration={register('rule.player.max.trigger', { valueAsNumber: true })}
       />
       <NumberInput
@@ -42,7 +47,7 @@ export const PlayerSettings: React.FC<PlayerSettingsProps> = ({ register }) => {
         description="フィールドに出すことが出来る最大ユニット数"
         min={0}
         max={10}
-        defaultValue={DEFAULT_ROOM_SETTINGS.rule.player.max.field}
+        defaultValue={defaults.player.max.field}
         registration={register('rule.player.max.field', { valueAsNumber: true })}
       />
     </SettingsGroup>

@@ -8,6 +8,7 @@ const tabs = [
   { href: '/admin/users', label: 'ユーザー管理' },
   { href: '/admin/addresses', label: '接続IP管理' },
   { href: '/admin/matches', label: '対戦履歴' },
+  { href: '/admin/modes', label: 'マッチングモード' },
   { href: '/admin/config', label: 'システム設定' },
 ] as const;
 

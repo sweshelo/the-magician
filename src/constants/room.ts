@@ -47,6 +47,7 @@ export const DEFAULT_ROOM_SETTINGS = {
     },
     debug: {
       enable: false,
+      actions: true,
       reveal: {
         opponent: {
           deck: true,

@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, ReactNode, useReducer, useMemo, useCallback } from 'react';
-import type { MatchingMode } from '@/submodule/suit/types/message/payload/server';
+import type { MatchingMode, MatchingModeDefinition } from '@/submodule/suit/types';
 
 export type MatchingStatus = 'idle' | 'selecting' | 'waiting' | 'matched';
 
@@ -13,6 +13,10 @@ export interface MatchingState {
   roomId: string | null;
   opponentName: string | null;
   queueCounts: Record<MatchingMode, number>;
+  /** サーバが受け付けているモードの定義（並び順どおり） */
+  modes: MatchingModeDefinition[];
+  /** モード定義をサーバから受け取ったか */
+  modesLoaded: boolean;
   activeGames: number;
 }
 
@@ -23,6 +27,7 @@ export type MatchingAction =
   | { type: 'CANCEL' }
   | { type: 'RESET' }
   | { type: 'UPDATE_QUEUE_COUNTS'; queues: Record<MatchingMode, number> }
+  | { type: 'UPDATE_MODES'; modes: MatchingModeDefinition[] }
   | { type: 'UPDATE_ACTIVE_GAMES'; count: number };
 
 export type MatchingContextType = {
@@ -33,6 +38,7 @@ export type MatchingContextType = {
   cancel: () => void;
   reset: () => void;
   updateQueueCounts: (queues: Record<MatchingMode, number>) => void;
+  updateModes: (modes: MatchingModeDefinition[]) => void;
   updateActiveGames: (count: number) => void;
 };
 
@@ -45,12 +51,9 @@ const initialState: MatchingState = {
   position: null,
   roomId: null,
   opponentName: null,
-  queueCounts: {
-    freedom: 0,
-    standard: 0,
-    legacy: 0,
-    limited: 0,
-  },
+  queueCounts: {},
+  modes: [],
+  modesLoaded: false,
   activeGames: 0,
 };
 
@@ -59,6 +62,11 @@ function matchingReducer(state: MatchingState, action: MatchingAction): Matching
     case 'START_SELECTING':
       return {
         ...initialState,
+        // モード定義と待機状況はサーバから配信されたものを引き継ぐ
+        queueCounts: state.queueCounts,
+        modes: state.modes,
+        modesLoaded: state.modesLoaded,
+        activeGames: state.activeGames,
         status: 'selecting',
       };
     case 'QUEUE_JOINED':
@@ -85,6 +93,8 @@ function matchingReducer(state: MatchingState, action: MatchingAction): Matching
       return initialState;
     case 'UPDATE_QUEUE_COUNTS':
       return { ...state, queueCounts: action.queues };
+    case 'UPDATE_MODES':
+      return { ...state, modes: action.modes, modesLoaded: true };
     case 'UPDATE_ACTIVE_GAMES':
       return { ...state, activeGames: action.count };
     default:
@@ -119,6 +129,10 @@ export const MatchingProvider = ({ children }: { children: ReactNode }) => {
     dispatch({ type: 'UPDATE_QUEUE_COUNTS', queues });
   }, []);
 
+  const updateModes = useCallback((modes: MatchingModeDefinition[]) => {
+    dispatch({ type: 'UPDATE_MODES', modes });
+  }, []);
+
   const updateActiveGames = useCallback((count: number) => {
     dispatch({ type: 'UPDATE_ACTIVE_GAMES', count });
   }, []);
@@ -132,6 +146,7 @@ export const MatchingProvider = ({ children }: { children: ReactNode }) => {
       cancel,
       reset,
       updateQueueCounts,
+      updateModes,
       updateActiveGames,
     }),
     [
@@ -142,6 +157,7 @@ export const MatchingProvider = ({ children }: { children: ReactNode }) => {
       cancel,
       reset,
       updateQueueCounts,
+      updateModes,
       updateActiveGames,
     ]
   );

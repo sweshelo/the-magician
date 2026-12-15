@@ -208,6 +208,56 @@ export interface Database {
           turn?: number;
         };
       };
+      matching_modes: {
+        Row: {
+          id: string;
+          display_name: string;
+          description: string;
+          tags: Json;
+          sort_order: number;
+          enabled: boolean;
+          consumes_credit: boolean;
+          rule: Json;
+          card_restriction: Json | null;
+          deck_restrictions: Json;
+          rule_modifiers: Json;
+          deleted_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id: string;
+          display_name: string;
+          description?: string;
+          tags?: Json;
+          sort_order?: number;
+          enabled?: boolean;
+          consumes_credit?: boolean;
+          rule: Json;
+          card_restriction?: Json | null;
+          deck_restrictions?: Json;
+          rule_modifiers?: Json;
+          deleted_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          display_name?: string;
+          description?: string;
+          tags?: Json;
+          sort_order?: number;
+          enabled?: boolean;
+          consumes_credit?: boolean;
+          rule?: Json;
+          card_restriction?: Json | null;
+          deck_restrictions?: Json;
+          rule_modifiers?: Json;
+          deleted_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+      };
       matches: {
         Row: {
           id: string;
@@ -215,6 +265,7 @@ export interface Database {
           ended_at: string | null;
           first_player_index: number | null;
           matching_mode: string | null;
+          matching_mode_snapshot: Json | null;
           player1_deck: Json;
           player1_id: string | null;
           player1_jokers: Json | null;
@@ -226,6 +277,7 @@ export interface Database {
           room_id: string;
           seed: number | null;
           started_at: string | null;
+          stats_excluded: boolean;
           total_rounds: number | null;
           total_turns: number | null;
           winner_index: number | null;
@@ -236,6 +288,7 @@ export interface Database {
           ended_at?: string | null;
           first_player_index?: number | null;
           matching_mode?: string | null;
+          matching_mode_snapshot?: Json | null;
           player1_deck: Json;
           player1_id?: string | null;
           player1_jokers?: Json | null;
@@ -247,6 +300,7 @@ export interface Database {
           room_id: string;
           seed?: number | null;
           started_at?: string | null;
+          stats_excluded?: boolean;
           total_rounds?: number | null;
           total_turns?: number | null;
           winner_index?: number | null;
@@ -257,6 +311,7 @@ export interface Database {
           ended_at?: string | null;
           first_player_index?: number | null;
           matching_mode?: string | null;
+          matching_mode_snapshot?: Json | null;
           player1_deck?: Json;
           player1_id?: string | null;
           player1_jokers?: Json | null;
@@ -268,6 +323,7 @@ export interface Database {
           room_id?: string;
           seed?: number | null;
           started_at?: string | null;
+          stats_excluded?: boolean;
           total_rounds?: number | null;
           total_turns?: number | null;
           winner_index?: number | null;
@@ -371,5 +427,7 @@ export type Ticket = Database['public']['Tables']['tickets']['Row'];
 export type TicketInsert = Database['public']['Tables']['tickets']['Insert'];
 
 export type Match = Database['public']['Tables']['matches']['Row'];
+
+export type MatchingModeRecord = Database['public']['Tables']['matching_modes']['Row'];
 
 export type UserIpLog = Database['public']['Tables']['user_ip_logs']['Row'];

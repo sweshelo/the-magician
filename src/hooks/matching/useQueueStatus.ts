@@ -8,7 +8,7 @@ import type { MatchingStatusPayload } from '@/submodule/suit/types/message/paylo
 
 export const useQueueStatus = () => {
   const { websocket } = useWebSocket();
-  const { updateQueueCounts, updateActiveGames } = useMatching();
+  const { updateQueueCounts, updateModes, updateActiveGames } = useMatching();
 
   // マッチング状況をサーバーにリクエスト
   const requestQueueStatus = useCallback(() => {
@@ -36,6 +36,8 @@ export const useQueueStatus = () => {
       if (payload.type === 'MatchingStatus') {
         const statusPayload = payload as MatchingStatusPayload;
         updateQueueCounts(statusPayload.queues);
+        // 古いサーバは modes を送らないため、配列のときだけ反映する
+        if (Array.isArray(statusPayload.modes)) updateModes(statusPayload.modes);
         updateActiveGames(statusPayload.activeGames);
       }
     };
@@ -44,7 +46,7 @@ export const useQueueStatus = () => {
     return () => {
       websocket.off('message', handleMessage);
     };
-  }, [websocket, updateQueueCounts, updateActiveGames]);
+  }, [websocket, updateQueueCounts, updateModes, updateActiveGames]);
 
   return { requestQueueStatus };
 };

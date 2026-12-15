@@ -83,6 +83,7 @@ export const useRoomCreator = (): Response => {
               },
               debug: {
                 enable: formValues['rule.debug.enable'] === 'on',
+                actions: formValues['rule.debug.actions'] === 'on',
                 reveal: {
                   opponent: {
                     deck: formValues['rule.debug.reveal.opponent.deck'] === 'on',

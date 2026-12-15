@@ -1,29 +1,22 @@
 'use client';
 
 import { Button } from '@/component/interface/button';
-import type { MatchingMode } from '@/submodule/suit/types/message/payload/server';
-
-const MODE_LABELS: Record<MatchingMode, string> = {
-  freedom: 'フリーダム',
-  standard: 'スタンダード',
-  legacy: 'レガシー',
-  limited: 'リミテッド',
-};
 
 interface Props {
-  mode: MatchingMode;
+  /** モードの表示名 */
+  modeName: string;
   position: number | null;
   onCancel: () => void;
   isCanceling: boolean;
 }
 
-export const WaitingScreen = ({ mode, position, onCancel, isCanceling }: Props) => {
+export const WaitingScreen = ({ modeName, position, onCancel, isCanceling }: Props) => {
   return (
     <div className="flex flex-col items-center space-y-6 py-4">
       <div className="text-center">
         <h3 className="text-lg font-semibold text-gray-700 mb-2">マッチング中...</h3>
         <p className="text-sm text-gray-500">
-          モード: <span className="font-medium text-gray-700">{MODE_LABELS[mode]}</span>
+          モード: <span className="font-medium text-gray-700">{modeName}</span>
         </p>
         {position !== null && (
           <p className="text-sm text-gray-500 mt-1">

@@ -4,33 +4,38 @@ import { NumberInput } from '@/component/interface/numberInput';
 import { SettingsGroup } from '@/component/interface/settingsGroup';
 import { Toggle } from '@/component/interface/toggle';
 import { UseFormRegister } from 'react-hook-form';
-import { RoomCreatorFormParams } from '../type';
+import { ExtendedRule, RoomCreatorFormParams } from '../type';
 import { DEFAULT_ROOM_SETTINGS } from '../../../constants/room';
 
 interface JokerSettingsProps {
   register: UseFormRegister<RoomCreatorFormParams>;
+  /** 入力欄の初期値（省略時はルーム作成の既定値） */
+  defaults?: ExtendedRule;
 }
 
-export const JokerSettings: React.FC<JokerSettingsProps> = ({ register }) => {
+export const JokerSettings: React.FC<JokerSettingsProps> = ({
+  register,
+  defaults = DEFAULT_ROOM_SETTINGS.rule,
+}) => {
   return (
     <SettingsGroup title="JOKER設定">
       <Toggle
         label="自傷ダメージによるゲージ増加"
         description="自傷ダメージでもジョーカーゲージが増加する"
         registration={register('rule.joker.suicide')}
-        defaultChecked={DEFAULT_ROOM_SETTINGS.rule.joker.suicide}
+        defaultChecked={defaults.joker.suicide}
       />
       <Toggle
         label="1stジョーカーのみ"
         description="1stジョーカーのみ使用可能にする"
         registration={register('rule.joker.single')}
-        defaultChecked={DEFAULT_ROOM_SETTINGS.rule.joker.single}
+        defaultChecked={defaults.joker.single}
       />
       <Toggle
         label="ジョーカーを手札に加える"
         description="Ver.1系 - ジョーカーが使用可能になると手札に加わる / 使用は一度のみ"
         registration={register('rule.joker.inHand')}
-        defaultChecked={DEFAULT_ROOM_SETTINGS.rule.joker.inHand}
+        defaultChecked={defaults.joker.inHand}
       />
       <NumberInput
         label="初期ジョーカーゲージ"
@@ -38,7 +43,7 @@ export const JokerSettings: React.FC<JokerSettingsProps> = ({ register }) => {
         min={0}
         max={100}
         step={0.1}
-        defaultValue={DEFAULT_ROOM_SETTINGS.rule.joker.gauge}
+        defaultValue={defaults.joker.gauge}
         registration={register('rule.joker.gauge', { valueAsNumber: true })}
       />
       <NumberInput
@@ -47,7 +52,7 @@ export const JokerSettings: React.FC<JokerSettingsProps> = ({ register }) => {
         min={0}
         max={100}
         step={0.1}
-        defaultValue={DEFAULT_ROOM_SETTINGS.rule.joker.lifeDamage}
+        defaultValue={defaults.joker.lifeDamage}
         registration={register('rule.joker.lifeDamage', { valueAsNumber: true })}
       />
       <NumberInput
@@ -56,7 +61,7 @@ export const JokerSettings: React.FC<JokerSettingsProps> = ({ register }) => {
         min={0}
         max={100}
         step={0.1}
-        defaultValue={DEFAULT_ROOM_SETTINGS.rule.joker.maxTurnEnd}
+        defaultValue={defaults.joker.maxTurnEnd}
         registration={register('rule.joker.maxTurnEnd', { valueAsNumber: true })}
       />
       <NumberInput
@@ -65,7 +70,7 @@ export const JokerSettings: React.FC<JokerSettingsProps> = ({ register }) => {
         min={0}
         max={100}
         step={0.1}
-        defaultValue={DEFAULT_ROOM_SETTINGS.rule.joker.minTurnEnd}
+        defaultValue={defaults.joker.minTurnEnd}
         registration={register('rule.joker.minTurnEnd', { valueAsNumber: true })}
       />
     </SettingsGroup>
