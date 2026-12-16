@@ -14,37 +14,35 @@ interface DeckCardGridProps {
 export const DeckCardGrid = ({ cards, jokers }: DeckCardGridProps) => {
   return (
     <>
+      {/* 40枚分のマスを確保し、編集中もカードの大きさを一定に保つ。 */}
       <div
-        className="bg-slate-800/35 w-full p-4 overflow-auto border-y-3 border-white box-border"
-        style={{
-          height: `688px`,
-          transition: 'opacity 100ms ease-in-out',
-        }}
+        className="grid h-[43rem] min-h-0 w-full max-w-[76.5rem] auto-rows-fr gap-0.5 overflow-y-auto border-y-3 border-white bg-slate-800/35 p-2 sm:gap-2 sm:p-4
+          grid-cols-5 grid-rows-8 min-[32rem]:grid-cols-8 min-[32rem]:grid-rows-5 landscape:grid-cols-10 landscape:grid-rows-4"
       >
-        <div className="flex justify-center">
-          <div className={`flex flex-wrap justify-start gap-2`} style={{ width: 1192 }}>
-            {cards?.map((catalogId, index) => (
-              <div
-                key={`deck-preview-${catalogId}-${index}`}
-                className={`w-28 h-39 border-2 border-slate-600 rounded justify-center items-center text-slate-500 relative dnd-clickable`}
-                style={{
-                  backgroundImage: `url(${getImageUrl(catalogId)})`,
-                  backgroundSize: 'cover',
-                }}
-              />
-            ))}
+        {cards?.map((catalogId, index) => (
+          <div
+            key={`deck-preview-${catalogId}-${index}`}
+            className="grid place-items-center [container-type:size]"
+          >
+            <div
+              className="dnd-clickable aspect-[28/39] w-[min(100cqw,100cqh*28/39)] rounded border-2 border-slate-600"
+              style={{
+                backgroundImage: `url(${getImageUrl(catalogId)})`,
+                backgroundSize: 'cover',
+              }}
+            />
           </div>
-        </div>
+        ))}
       </div>
       {jokers && jokers.length > 0 && (
-        <div className="flex gap-2 flex-col items-center my-3">
+        <div className="my-1 flex w-full shrink-0 flex-col items-center gap-2 sm:my-2">
           <div className="text-center text-lg">JOKER</div>
-          <div className="flex gap-10 justify-center">
+          <div className="flex w-full flex-wrap justify-center gap-2 sm:gap-6">
             {jokers.map((catalogId, index) => {
               return (
                 <div
                   key={catalogId}
-                  className={`w-90 border ${JOKER_TABLE[index].color} text-bold px-5 py-1`}
+                  className={`w-full max-w-90 border ${JOKER_TABLE[index].color} px-2 py-1 sm:flex-1`}
                 >
                   {JOKER_TABLE[index].suffix}: {master.get(catalogId)?.id}
                 </div>

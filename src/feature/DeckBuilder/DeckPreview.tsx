@@ -13,10 +13,10 @@ interface DeckPreviewProps {
 
 export const DeckPreview = ({ deck, onClose, children }: DeckPreviewProps) => {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-95">
-      <div className="flex flex-col items-center">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black p-2 text-white">
+      <div className="flex max-h-full w-full max-w-[76.5rem] flex-col items-center">
         <DeckCardGrid cards={deck.cards} jokers={deck.jokers} />
-        <div className="mt-6 flex justify-center gap-2">
+        <div className="mt-3 flex w-full shrink-0 flex-wrap justify-center gap-2">
           <RichButton onClick={onClose}>閉じる</RichButton>
           {children}
         </div>
