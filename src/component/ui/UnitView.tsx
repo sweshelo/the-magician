@@ -1,5 +1,5 @@
 import React, { useRef, useEffect } from 'react';
-import { IUnit } from '@/submodule/suit/types';
+import type { IUnit, KeywordEffect } from '@/submodule/suit/types';
 import { useDroppable } from '@dnd-kit/core';
 
 import { BPView } from './BPView';
@@ -12,6 +12,7 @@ import { SelectEffect } from './SelectEffect';
 import { OverclockEffect } from './OverclockEffect';
 import { MultipleStatusChange } from './StatusChangeEffect';
 import { BattleIconsView } from './BattleIconsView';
+import { getUnitAbilities } from './unitAbilities';
 import { CountersView } from './CountersView';
 import { useUnitPosition } from '@/hooks/unit-position';
 import { useUnitSelection } from '@/hooks/unit-selection';
@@ -28,9 +29,10 @@ interface UnitViewProps {
   unit: IUnit;
   backImage?: string;
   isOwnUnit?: boolean;
+  isOwnerTurn: boolean;
 }
 
-const UnitViewComponent = ({ unit, isOwnUnit = false }: UnitViewProps) => {
+const UnitViewComponent = ({ unit, isOwnUnit = false, isOwnerTurn }: UnitViewProps) => {
   const { setActiveUnit, candidate, animationUnit, setAnimationUnit, activeUnit } =
     useUnitSelection();
   const { setSelectedCard, setDetailCard, setDetailPosition, operable, activeCard } =
@@ -62,26 +64,23 @@ const UnitViewComponent = ({ unit, isOwnUnit = false }: UnitViewProps) => {
   const isEvolutionCard = draggableMaster?.type === 'advanced_unit';
   const isSameColor = draggableMaster?.color === unitMaster?.color;
   const hasVirusSpecies = unitMaster?.species?.includes('ウィルス') || false;
-  const hasEvolutionBan =
-    unit.delta?.some(delta => 'name' in delta.effect && delta.effect.name === '進化禁止') || false;
+  const { icons, canBoot } = getUnitAbilities(unit, isOwnerTurn);
+  const hasKeyword = (name: KeywordEffect) =>
+    icons.some(icon => icon.name === name && !icon.disabled);
+  const hasEvolutionBan = hasKeyword('進化禁止');
 
   // Check if unit can be evolved
   const canEvolve =
     isOwnUnit && isEvolutionCard && isSameColor && !hasVirusSpecies && !hasEvolutionBan;
 
-  // Helper to check if unit has a specific keyword effect
-  const hasKeyword = (name: string) =>
-    unit.delta?.some(delta => 'name' in delta.effect && delta.effect.name === name) || false;
-
   // アタック可能条件の判定
   const hasActionRestriction = hasKeyword('行動制限');
   const hasAttackBan = hasKeyword('攻撃禁止');
-  const hasSilence = hasKeyword('沈黙');
-  const canAttack = unit.active && !hasActionRestriction && (!hasAttackBan || hasSilence);
+  const canAttack = unit.active && !hasActionRestriction && !hasAttackBan;
 
   // 撤退可能条件の判定
   const hasWithdrawBan = hasKeyword('撤退禁止');
-  const canWithdraw = (!hasWithdrawBan || hasSilence) && !hasVirusSpecies;
+  const canWithdraw = !hasWithdrawBan && !hasVirusSpecies;
 
   // Set up droppable
   const { isOver, setNodeRef: setDroppableRef } = useDroppable({
@@ -148,16 +147,7 @@ const UnitViewComponent = ({ unit, isOwnUnit = false }: UnitViewProps) => {
               unit={unit}
               unitRef={unitRef}
               canAttack={canAttack}
-              canBoot={
-                unit.hasBootAbility === true
-                  ? unit.isBooted ||
-                    unit.delta?.some(
-                      delta => delta.effect.type === 'keyword' && delta.effect.name === '沈黙'
-                    )
-                    ? false
-                    : true
-                  : undefined
-              }
+              canBoot={canBoot}
               canWithdraw={canWithdraw}
             />
           </div>
@@ -243,7 +233,7 @@ const UnitViewComponent = ({ unit, isOwnUnit = false }: UnitViewProps) => {
         </div>
       </div>
       <div className="-mt-8" style={useBPViewAnimationStyle(unit.id)}>
-        {unit.delta && <BattleIconsView delta={unit.delta} />}
+        <BattleIconsView icons={icons} />
         <BPView
           bp={unit.bp}
           diff={
