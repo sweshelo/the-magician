@@ -4,55 +4,30 @@ import Image from 'next/image';
 import React, { useState, useEffect } from 'react';
 import { Tooltip } from 'react-tooltip';
 import keywordsData from '../../submodule/suit/catalog/keywords.json';
-import { IDelta } from '@/submodule/suit/types';
+import { getIconPage, type BattleIcon } from './unitAbilities';
 
 interface BattleIconsViewProps {
-  delta?: IDelta[]; // Use unknown instead of any for type safety
+  icons: BattleIcon[];
 }
 
-const BattleIconsViewComponent = ({ delta }: BattleIconsViewProps) => {
-  // Safely handle delta as any type
-  const deltaArray = Array.isArray(delta) ? delta : [];
-  const [currentPage, setCurrentPage] = useState(0);
-
-  const keywordEffects: string[] =
-    Array.from(
-      new Set(
-        // @ts-expect-error keywordでフィルタしているので絶対にeffect.nameが存在する
-        deltaArray.filter(item => item.effect.type === 'keyword')?.map(item => item.effect.name)
-      )
-    ) || [];
-  const totalPages = Math.ceil(keywordEffects.length / 5);
-
-  // Use useEffect to cycle through pages every second if there are more than 5 icons
+const BattleIconsViewComponent = ({ icons }: BattleIconsViewProps) => {
+  // ページ数が減った描画でも、必ず現在のアイコン数から有効なページを求める。
+  const [second, setSecond] = useState(0);
+  const { visible, rotate } = getIconPage(icons, second);
   useEffect(() => {
-    if (totalPages <= 1) return;
-
-    const checkAndUpdatePage = () => {
-      // Use Date to synchronize across all components
-      const currentSecond = Math.floor(Date.now() / 1000);
-      setCurrentPage(currentSecond % totalPages);
-    };
-
-    // Set initial page
-    checkAndUpdatePage();
-
-    // Check every 1000ms (1 second) to update the page
-    const intervalId = setInterval(checkAndUpdatePage, 1000);
-
+    if (!rotate) return;
+    const tick = () => setSecond(Math.floor(Date.now() / 1000));
+    tick();
+    const intervalId = setInterval(tick, 1000);
     return () => clearInterval(intervalId);
-  }, [totalPages]);
+  }, [rotate]);
 
-  // If no keyword effects, don't render anything
-  if (keywordEffects.length === 0) return null;
-
-  // Get current icons to display
-  const displayIcons = keywordEffects.slice(currentPage * 5, currentPage * 5 + 5);
+  if (visible.length === 0) return null;
 
   return (
     <div className="absolute flex justify-center w-32 h-6 mb-1 bottom-[48px]">
       <div className="flex flex-row justify-start items-center w-[120px]">
-        {displayIcons.map(item => (
+        {visible.map(({ name: item, disabled }) => (
           <Image
             key={item}
             src={
@@ -63,14 +38,14 @@ const BattleIconsViewComponent = ({ delta }: BattleIconsViewProps) => {
             alt={item}
             width={24}
             height={24}
-            className="inline-block z-0"
+            className={disabled ? 'inline-block z-0 brightness-50' : 'inline-block z-0'}
             data-tooltip-id={`keyword-tooltip-${item}`}
           />
         ))}
       </div>
 
       {/* Add tooltips for each icon */}
-      {displayIcons.map(item => {
+      {visible.map(({ name: item }) => {
         const keyword = keywordsData.find(k => k.title === item);
         return (
           <Tooltip

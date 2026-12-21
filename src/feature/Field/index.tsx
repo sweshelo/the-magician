@@ -9,6 +9,7 @@ interface FieldProps {
 
 export const Field = ({ playerId, isOwnField = false }: FieldProps) => {
   const units = useGameStore(state => state.players?.[playerId]?.field);
+  const isOwnerTurn = useGameStore(state => state.game.turnPlayer === playerId);
   const { activeUnit, setActiveUnit } = useUnitSelection();
 
   return (
@@ -22,7 +23,7 @@ export const Field = ({ playerId, isOwnField = false }: FieldProps) => {
         />
       )}
       {(isOwnField ? [...(units ?? [])].reverse() : (units ?? [])).map(unit => (
-        <UnitView unit={unit} key={unit.id} isOwnUnit={isOwnField} />
+        <UnitView unit={unit} key={unit.id} isOwnUnit={isOwnField} isOwnerTurn={isOwnerTurn} />
       ))}
     </div>
   );
