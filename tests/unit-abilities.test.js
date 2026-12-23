@@ -49,13 +49,13 @@ test('起動ボタンとアイコンで手番・使用済み・サーバー判�
   expect(getUnitAbilities({ isBooted: false }, true).canBoot).toBeUndefined();
 });
 
-test('行動制限・起動・沈黙を先頭に固定し、残りは付与順で並べる', () => {
+test('行動制限・沈黙・起動を先頭に固定し、残りは付与順で並べる', () => {
   const names = list =>
     getUnitAbilities({ ...unit, delta: list.map(keyword) }, true).icons.map(icon => icon.name);
   expect(names(['加護', '沈黙', '不屈', '起動', '貫通', '行動制限'])).toEqual([
     '行動制限',
-    '起動',
     '沈黙',
+    '起動',
     '加護',
     '不屈',
     '貫通',
