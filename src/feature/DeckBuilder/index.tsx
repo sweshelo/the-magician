@@ -12,7 +12,7 @@ import { useDeck } from '@/hooks/deck';
 import { Button } from '@/component/interface/button';
 import { DeckPreview } from './DeckPreview';
 import { useSearchParams } from 'next/navigation';
-import { STARTER_DECK } from '@/constants/deck';
+import { STARTER_DECK, STARTER_JOKERS } from '@/constants/deck';
 import { JokerSelectDialog } from './JokerSelectDialog';
 import { VirtualCardList } from './VirtualCardList';
 import { originality } from '@/helper/originality';
@@ -745,12 +745,9 @@ export const DeckBuilder = ({ implementedIds, opMap }: DeckBuilderProps) => {
   ]);
 
   const handleOpenSaveDialog = useCallback(() => {
-    if (deck.length === 40) {
-      setSaveDialogOpen(true);
-    } else {
-      alert('デッキは40枚必要です。');
-    }
-  }, [deck]);
+    // 保存ダイアログはデッキインポートも兼ねるため、枚数に関わらず開く（保存可否はダイアログ側で判定）
+    setSaveDialogOpen(true);
+  }, []);
 
   const handleSaveDeck = useCallback(
     async (title: string, isMainDeck: boolean) => {
@@ -829,10 +826,12 @@ export const DeckBuilder = ({ implementedIds, opMap }: DeckBuilderProps) => {
     });
   }, []);
 
-  const deleteDeck = useCallback(() => {
-    setDeck([]);
-    setJokers([]);
-  }, []);
+  const resetDeck = useCallback(() => {
+    // 既に空の場合はスターターデッキを再セットする
+    const isEmpty = deck.length === 0;
+    setDeck(isEmpty ? STARTER_DECK : []);
+    setJokers(isEmpty ? STARTER_JOKERS : []);
+  }, [deck]);
 
   const handleSelectDeck = useCallback(
     async (deckId: string) => {
@@ -875,14 +874,13 @@ export const DeckBuilder = ({ implementedIds, opMap }: DeckBuilderProps) => {
             size="md"
             className="whitespace-nowrap"
             onClick={handleOpenSaveDialog}
-            disabled={deck.length !== 40}
           >
             保存する
           </Button>
           <Button colorScheme="gray" size="md" className="whitespace-nowrap" onClick={sortDeck}>
             ソート
           </Button>
-          <Button colorScheme="red" size="md" className="whitespace-nowrap" onClick={deleteDeck}>
+          <Button colorScheme="red" size="md" className="whitespace-nowrap" onClick={resetDeck}>
             デッキをリセット
           </Button>
           <Button
