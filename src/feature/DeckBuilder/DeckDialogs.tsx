@@ -258,6 +258,11 @@ export const DeckSaveDialog = ({
           )}
         </div>
         {/* --- 既存の保存/キャンセルボタン --- */}
+        {deck.length !== 40 && (
+          <p className="mt-6 text-sm text-yellow-300">
+            編集中のデッキを保存するには40枚必要です（現在{deck.length}枚）
+          </p>
+        )}
         <div className="flex justify-end gap-2 mt-6">
           <button className="px-4 py-2 bg-gray-600 text-white rounded" onClick={handleClose}>
             キャンセル

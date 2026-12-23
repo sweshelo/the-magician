@@ -36,7 +36,8 @@ export const HandArea = ({ playerId }: HandAreaProps) => {
       </div>
 
       {/* Actual cards - left aligned */}
-      <div className="flex justify-start gap-2 relative">
+      {/* 手札が0枚でも高さが潰れないよう、カード1枚分 (h-39) の高さを確保する */}
+      <div className="flex justify-start gap-2 relative min-h-39">
         {hand.map(card => (
           <HandView key={`hand-card-${card.id}`} card={card} />
         ))}
