@@ -11,7 +11,7 @@ export interface BattleIcon {
 }
 
 // 先頭に固定表示するキーワード。ここにないものは付与順のまま後ろに並べる。
-const priorityKeywords: KeywordEffect[] = ['行動制限', '起動', '沈黙'];
+const priorityKeywords: KeywordEffect[] = ['行動制限', '沈黙', '起動'];
 
 export function getUnitAbilities(unit: UnitAbilities, isOwnerTurn: boolean) {
   const keywords = new Set<KeywordEffect>();
