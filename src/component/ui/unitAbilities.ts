@@ -10,6 +10,9 @@ export interface BattleIcon {
   disabled: boolean;
 }
 
+// 先頭に固定表示するキーワード。ここにないものは付与順のまま後ろに並べる。
+const priorityKeywords: KeywordEffect[] = ['行動制限', '起動', '沈黙'];
+
 export function getUnitAbilities(unit: UnitAbilities, isOwnerTurn: boolean) {
   const keywords = new Set<KeywordEffect>();
   for (const { effect } of unit.delta ?? []) {
@@ -20,7 +23,11 @@ export function getUnitAbilities(unit: UnitAbilities, isOwnerTurn: boolean) {
     ? isOwnerTurn && !silenced && !unit.isBooted && unit.canBoot !== false
     : undefined;
 
-  const icons = Array.from(keywords, name => ({
+  const orderedKeywords = [
+    ...priorityKeywords.filter(name => keywords.has(name)),
+    ...Array.from(keywords).filter(name => !priorityKeywords.includes(name)),
+  ];
+  const icons = orderedKeywords.map(name => ({
     name,
     disabled:
       (name === '起動' && canBoot === false) ||
