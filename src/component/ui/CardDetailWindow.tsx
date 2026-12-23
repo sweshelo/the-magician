@@ -315,6 +315,9 @@ const AbilityPane = ({
           </div>
           <span className="text-xs mt-1">
             {`${cardType[catalog.type]} - ${catalog.id} ${catalog.species ? '| ' + catalog.species.join(' / ') : ''}`}
+            {catalog.type === 'joker' && catalog.gauge && (
+              <span className="inline-block">{`(ゲージ消費量: ${catalog.gauge})`}</span>
+            )}
           </span>
         </h3>
         <button
