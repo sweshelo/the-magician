@@ -1,8 +1,11 @@
 import { ProgressConfirmButton } from './ProgressConfirmButton';
 import { useUnitSelection } from '@/hooks/unit-selection';
+import { useRule } from '@/hooks/game/hooks';
 
 export const UnitSelectionOverlay = () => {
   const { candidate, selectionMode, handleSelected, title, isCancelable } = useUnitSelection();
+  // タイマー強制が無効なら時間切れで自動キャンセルしない
+  const timed = useRule()?.misc?.autoEndOnTimeout !== false;
 
   // candidateがなければ非表示
   if (!candidate || candidate.length === 0) return null;
@@ -16,7 +19,7 @@ export const UnitSelectionOverlay = () => {
         <p className="py-2">{title ?? 'ユニットを選択してください'}</p>
         {isCancelable && (
           <ProgressConfirmButton
-            timeLimit={6}
+            timeLimit={timed ? 6 : undefined}
             buttonText={cancelText}
             onConfirm={() => handleSelected?.()}
             onTimeExpire={() => handleSelected?.()}

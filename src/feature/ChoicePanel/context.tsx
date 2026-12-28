@@ -88,17 +88,18 @@ export const ChoicePanelProvider: React.FC<{ children: React.ReactNode }> = ({ c
     promptId: string
   ) => {
     clearTimer();
-    const deadline = Date.now() + timeLimitSec * 1000;
+    // timeLimitSec が 0 以下なら時間制限なし（時間切れの自動選択もしない）
+    const limited = timeLimitSec > 0;
     setState({
       options: opts,
       selectedId: null,
-      remainTime: timeLimitSec,
-      deadline,
+      remainTime: limited ? timeLimitSec : null,
+      deadline: limited ? Date.now() + timeLimitSec * 1000 : null,
       player,
       title,
       promptId,
     });
-    timerRef.current = setInterval(tick, 30);
+    if (limited) timerRef.current = setInterval(tick, 30);
   };
 
   const clear = () => {

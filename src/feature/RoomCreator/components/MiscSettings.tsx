@@ -22,7 +22,7 @@ export const MiscSettings: React.FC<MiscSettingsProps> = ({ register }) => {
       />
       <Toggle
         label="タイマー強制"
-        description="タイマーが0になると自動でターン終了/マリガン確定になります"
+        description="タイマーが0になると自動でターン終了/マリガン確定になります。オフにすると効果の選択にも時間制限がなくなります"
         tooltipId="auto-end-on-timeout"
         registration={register('rule.misc.autoEndOnTimeout')}
         defaultChecked={DEFAULT_ROOM_SETTINGS.rule.misc.autoEndOnTimeout}
