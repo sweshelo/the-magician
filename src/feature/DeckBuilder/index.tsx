@@ -477,9 +477,10 @@ export const DeckBuilder = ({ implementedIds, opMap }: DeckBuilderProps) => {
       }
     };
     updateHeight();
-    window.addEventListener('resize', updateHeight);
-    return () => window.removeEventListener('resize', updateHeight);
-  }, [deck]);
+    const observer = new ResizeObserver(updateHeight);
+    if (deckViewRef.current) observer.observe(deckViewRef.current);
+    return () => observer.disconnect();
+  }, []);
 
   // Current deck info - if loaded from saved decks
   const [currentDeckTitle, setCurrentDeckTitle] = useState<string | null>(null);
