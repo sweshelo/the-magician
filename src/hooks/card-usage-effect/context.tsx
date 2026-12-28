@@ -1,5 +1,6 @@
 'use client';
 
+import { getFestivalImageUrl } from '@/helper/image';
 import { createContext, ReactNode, useReducer, useMemo } from 'react';
 
 // Define the supported drive types
@@ -60,7 +61,7 @@ function cardUsageEffectReducer(
       return {
         ...state,
         isVisible: true,
-        imageUrl: action.params.image,
+        imageUrl: getFestivalImageUrl(action.params.image) ?? action.params.image,
         type: action.params.type,
         position: action.params.position,
         phase: 'phase1',
