@@ -10,7 +10,7 @@ import { ErrorCode, ErrorMessage } from '@/submodule/suit/constant/error';
 import EventEmitter from 'events';
 
 class WebSocketService extends EventEmitter {
-  private readonly socket: WebSocket;
+  private readonly socket?: WebSocket;
   private errorHandler?: (message: string, title?: string, onConfirm?: () => void) => void;
   private warningHandler?: (message: string, title?: string, onConfirm?: () => void) => void;
   private disconnectHandler?: (isWaitingReconnect: boolean) => void;
@@ -18,6 +18,8 @@ class WebSocketService extends EventEmitter {
 
   constructor(url: string) {
     super();
+    // Next.js のサーバー描画では、ブラウザ用の接続を開始しない。
+    if (typeof window === 'undefined') return;
     this.socket = new WebSocket(url);
 
     this.socket.addEventListener('open', () => {
@@ -57,7 +59,7 @@ class WebSocketService extends EventEmitter {
   }
 
   isConnected(): boolean {
-    return this.socket.readyState === WebSocket.OPEN;
+    return this.socket !== undefined && this.socket.readyState === WebSocket.OPEN;
   }
 
   /**
@@ -95,11 +97,13 @@ class WebSocketService extends EventEmitter {
   // メッセージをサーバに送る
   // 主にゲーム内で利用
   send(message: Message): void {
+    const socket = this.socket;
+    if (!socket) return;
     if (this.isConnected()) {
-      this.socket.send(JSON.stringify(message));
+      socket.send(JSON.stringify(message));
     } else {
       this.once('open', () => {
-        this.socket.send(JSON.stringify(message));
+        socket.send(JSON.stringify(message));
       });
     }
   }
@@ -109,7 +113,9 @@ class WebSocketService extends EventEmitter {
   async request<T extends RequestPayload, R extends ResponsePayload>(
     message: Message<T>
   ): Promise<Message<R>> {
-    const doSend = () => this.socket.send(JSON.stringify(message));
+    const socket = this.socket;
+    if (!socket) throw new Error('WebSocket requests require a browser');
+    const doSend = () => socket.send(JSON.stringify(message));
 
     if (this.isConnected()) {
       doSend();
@@ -128,16 +134,16 @@ class WebSocketService extends EventEmitter {
           const response = JSON.parse(e.data) as Message<R>;
           const { payload } = response;
           if ('requestId' in payload) {
-            this.socket.removeEventListener('message', handler);
+            socket.removeEventListener('message', handler);
             resolve(response);
           }
         } catch (e) {
-          this.socket.removeEventListener('message', handler);
+          socket.removeEventListener('message', handler);
           reject(e);
         }
       };
 
-      this.socket.addEventListener('message', handler);
+      socket.addEventListener('message', handler);
     });
   }
 

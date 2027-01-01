@@ -38,6 +38,8 @@ export const useHandler = () => {
   const { setOperable } = useSystemContext();
   const { pauseTimer, resumeTimer, setRemainingTime, resetWithDuration } = useGameTimer();
   const rule = useRule();
+  // タイマー強制が明示的に無効な場合のみ、選択の時間制限を外す。
+  const timed = rule?.misc?.autoEndOnTimeout !== false;
   const { closeCardsDialog } = useCardsDialog();
   const { startAttackDeclaration, startBlockDeclaration, proceedToPreparation, cancelLaunch } =
     useAttackAnimation();
@@ -113,7 +115,7 @@ export const useHandler = () => {
                 label: item.description,
                 enabled: true,
               })),
-              10, // 10秒制限
+              timed ? 10 : 0, // 10秒制限（0 で制限なし）
               payload.player,
               choices.title,
               payload.promptId
@@ -137,7 +139,7 @@ export const useHandler = () => {
             if (payload.player !== selfId) return;
             closeCardsDialog();
             const response = await openCardsSelector(choices.items, choices.title, choices.count, {
-              timeLimit: 10,
+              timeLimit: timed ? 10 : undefined,
             });
             choose({ promptId: payload.promptId, choice: response });
             break;
