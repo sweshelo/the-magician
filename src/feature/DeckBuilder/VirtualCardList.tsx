@@ -3,7 +3,7 @@
 import { CardView } from '@/component/ui/CardView';
 import { ICard, Catalog } from '@/submodule/suit/types';
 import { memo, useRef, useState, useEffect, useCallback } from 'react';
-import { useVirtualizer } from '@tanstack/react-virtual';
+import { useWindowVirtualizer } from '@tanstack/react-virtual';
 
 // Memoized Card Component
 const MemoizedCardView = memo(
@@ -25,9 +25,11 @@ const GAP = 4;
 interface VirtualCardListProps {
   catalogs: Catalog[];
   addToDeck: (catalogId: string) => void;
+  scrollMargin: number;
 }
 
-export const VirtualCardList = memo(({ catalogs, addToDeck }: VirtualCardListProps) => {
+export const VirtualCardList = memo((props: VirtualCardListProps) => {
+  const { catalogs, addToDeck, scrollMargin } = props;
   const parentRef = useRef<HTMLDivElement>(null);
   const [containerWidth, setContainerWidth] = useState(0);
 
@@ -56,9 +58,9 @@ export const VirtualCardList = memo(({ catalogs, addToDeck }: VirtualCardListPro
   // Virtual row height
   const rowHeight = CARD_HEIGHT + GAP;
 
-  const virtualizer = useVirtualizer({
+  const virtualizer = useWindowVirtualizer({
     count: rowCount,
-    getScrollElement: () => parentRef.current,
+    scrollMargin,
     estimateSize: () => rowHeight,
     overscan: 5,
   });
@@ -81,11 +83,7 @@ export const VirtualCardList = memo(({ catalogs, addToDeck }: VirtualCardListPro
   );
 
   return (
-    <div
-      ref={parentRef}
-      className="overflow-auto w-full max-w-[1600px] mx-4 px-4"
-      style={{ height: '100%' }}
-    >
+    <div ref={parentRef} className="w-full max-w-[1600px] mx-auto px-4">
       <div
         style={{
           height: `${virtualizer.getTotalSize()}px`,
@@ -105,7 +103,7 @@ export const VirtualCardList = memo(({ catalogs, addToDeck }: VirtualCardListPro
                 left: 0,
                 width: '100%',
                 height: `${virtualRow.size}px`,
-                transform: `translateY(${virtualRow.start}px)`,
+                transform: `translateY(${virtualRow.start - scrollMargin}px)`,
               }}
             >
               <div

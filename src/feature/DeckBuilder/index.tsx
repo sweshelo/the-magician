@@ -458,9 +458,9 @@ export const DeckBuilder = ({ implementedIds, opMap }: DeckBuilderProps) => {
   // Dialog visibility states
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
 
-  // DeckView高さ管理
-  const [deckViewHeight, setDeckViewHeight] = useState(0);
+  const [listOffset, setListOffset] = useState(0);
   const deckViewRef = useRef<HTMLDivElement>(null);
+  const filtersRef = useRef<HTMLDivElement>(null);
   const [loadDialogOpen, setLoadDialogOpen] = useState(false);
 
   // Deck state
@@ -470,16 +470,16 @@ export const DeckBuilder = ({ implementedIds, opMap }: DeckBuilderProps) => {
   const [jokers, setJokers] = useState<string[]>([]);
   const [jokerDialogOpen, setJokerDialogOpen] = useState(false);
 
-  // DeckView高さを追従
+  // 表示設定の開閉やデッキ名の折り返しで、一覧の先頭位置が変わる。
   useLayoutEffect(() => {
-    const updateHeight = () => {
-      if (deckViewRef.current) {
-        setDeckViewHeight(deckViewRef.current.offsetHeight);
-      }
-    };
-    updateHeight();
-    const observer = new ResizeObserver(updateHeight);
-    if (deckViewRef.current) observer.observe(deckViewRef.current);
+    const header = deckViewRef.current;
+    const filters = filtersRef.current;
+    if (!header || !filters) return;
+    const observer = new ResizeObserver(() => {
+      setListOffset(filters.getBoundingClientRect().bottom + window.scrollY);
+    });
+    observer.observe(header);
+    observer.observe(filters);
     return () => observer.disconnect();
   }, []);
 
@@ -846,7 +846,7 @@ export const DeckBuilder = ({ implementedIds, opMap }: DeckBuilderProps) => {
       <CardDetailWindow />
       <div
         ref={deckViewRef}
-        className="w-full flex flex-col items-center justify-center fixed top-0 left-0 right-0 z-10 bg-gray-800 bg-opacity-90 p-4 shadow-lg"
+        className="w-full flex flex-col items-center justify-center sticky top-0 z-10 bg-gray-800 bg-opacity-90 p-4 shadow-lg"
       >
         <div className="w-full overflow-x-auto px-4">
           <div className="inline-block">
@@ -907,10 +907,7 @@ export const DeckBuilder = ({ implementedIds, opMap }: DeckBuilderProps) => {
         </div>
       </div>
 
-      {/* Spacer div to push content below the fixed deck view */}
-      <div style={{ height: deckViewHeight }}></div>
-
-      <div className="w-full flex flex-col items-center">
+      <div ref={filtersRef} className="w-full flex flex-col items-center">
         <FilterControls
           searchQuery={searchQuery}
           setSearchQuery={handleSearchChange}
@@ -938,9 +935,12 @@ export const DeckBuilder = ({ implementedIds, opMap }: DeckBuilderProps) => {
           sortBy={sortBy}
           setSortBy={setSortBy}
         />
-
-        <VirtualCardList catalogs={filteredCatalogs} addToDeck={addToDeck} />
       </div>
+      <VirtualCardList
+        catalogs={filteredCatalogs}
+        addToDeck={addToDeck}
+        scrollMargin={listOffset}
+      />
       {/* Deck Management Dialogs */}
       <JokerSelectDialog
         isOpen={jokerDialogOpen}
