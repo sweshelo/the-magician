@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 import Link from 'next/link';
 import { setUserAdmin, updateUserCredits } from '@/actions/admin';
 import type { Profile } from '@/type/supabase';
@@ -68,7 +69,14 @@ export function UserTable({ users }: { users: (Profile & { credits: number })[] 
                   >
                     <div className="flex items-center gap-2">
                       {user.avatar_url && (
-                        <img src={user.avatar_url} alt="" className="w-6 h-6 rounded-full" />
+                        <Image
+                          src={user.avatar_url}
+                          alt=""
+                          width={24}
+                          height={24}
+                          className="w-6 h-6 rounded-full"
+                          unoptimized
+                        />
                       )}
                       <span className="text-white">{user.discord_username}</span>
                     </div>

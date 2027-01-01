@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useAuth } from '@/hooks/auth';
 
@@ -56,7 +57,16 @@ export const AuthStatus = () => {
     <div className="bg-gray-700 p-4 rounded-lg">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          {avatarUrl && <img src={avatarUrl} alt="Avatar" className="w-10 h-10 rounded-full" />}
+          {avatarUrl && (
+            <Image
+              src={avatarUrl}
+              alt=""
+              width={40}
+              height={40}
+              className="w-10 h-10 rounded-full"
+              unoptimized
+            />
+          )}
           <div>
             <div className="text-white font-medium">{displayName}</div>
             <div className="text-gray-400 text-sm">Discord連携済み</div>

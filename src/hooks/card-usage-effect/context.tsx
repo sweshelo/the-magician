@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, ReactNode, useReducer, useMemo } from 'react';
+import { createContext, ReactNode, useCallback, useReducer, useMemo } from 'react';
 
 // Define the supported drive types
 export type DriveType = 'UNIT' | 'EVOLVE' | 'INTERCEPT' | 'TRIGGER' | 'JOKER';
@@ -81,59 +81,62 @@ function cardUsageEffectReducer(
   }
 }
 
+// タイミング設定 (ms単位)
+const timings = {
+  phase1: 10, // フェーズ1の表示時間（ほぼ即時遷移）
+  phase2: 500, // フェーズ2の表示時間
+  phase3: 500, // フェーズ3の終了までの時間
+};
+
 // Provider component
 export const CardUsageEffectProvider = ({ children }: { children: ReactNode }) => {
   const [state, dispatch] = useReducer(cardUsageEffectReducer, initialState);
 
-  // タイミング設定 (ms単位)
-  const timings = {
-    phase1: 10, // フェーズ1の表示時間（ほぼ即時遷移）
-    phase2: 500, // フェーズ2の表示時間
-    phase3: 500, // フェーズ3の終了までの時間
-  };
+  const hideCardUsageEffect = useCallback(() => {
+    dispatch({ type: 'HIDE_EFFECT' });
+  }, []);
 
   // Action creators
-  const showCardUsageEffect = (params: CardUsageEffectParams): Promise<void> => {
-    // Cancel any ongoing animation
-    hideCardUsageEffect();
+  const showCardUsageEffect = useCallback(
+    (params: CardUsageEffectParams): Promise<void> => {
+      // Cancel any ongoing animation
+      hideCardUsageEffect();
 
-    // Start new animation
-    dispatch({ type: 'SHOW_EFFECT', params });
+      // Start new animation
+      dispatch({ type: 'SHOW_EFFECT', params });
 
-    return new Promise(resolve => {
-      const schedule = [
-        {
-          delay: timings.phase1,
-          action: () => dispatch({ type: 'SET_PHASE', phase: 'phase2' }),
-        },
-        {
-          delay: timings.phase1 + timings.phase2 + 500,
-          action: () => dispatch({ type: 'SET_PHASE', phase: 'phase3' }),
-        },
-        {
-          delay: timings.phase1 + timings.phase2 + timings.phase3 + 500,
-          action: () => {
-            dispatch({ type: 'HIDE_EFFECT' });
-            resolve();
+      return new Promise(resolve => {
+        const schedule = [
+          {
+            delay: timings.phase1,
+            action: () => dispatch({ type: 'SET_PHASE', phase: 'phase2' }),
           },
-        },
-      ];
+          {
+            delay: timings.phase1 + timings.phase2 + 500,
+            action: () => dispatch({ type: 'SET_PHASE', phase: 'phase3' }),
+          },
+          {
+            delay: timings.phase1 + timings.phase2 + timings.phase3 + 500,
+            action: () => {
+              dispatch({ type: 'HIDE_EFFECT' });
+              resolve();
+            },
+          },
+        ];
 
-      // 各アクションをスケジュールどおりに実行
-      schedule.forEach(({ delay, action }) => {
-        setTimeout(action, delay);
+        // 各アクションをスケジュールどおりに実行
+        schedule.forEach(({ delay, action }) => {
+          setTimeout(action, delay);
+        });
       });
-    });
-  };
-
-  const hideCardUsageEffect = () => {
-    dispatch({ type: 'HIDE_EFFECT' });
-  };
+    },
+    [hideCardUsageEffect]
+  );
 
   // Memoized context value
   const contextValue = useMemo(
     () => ({ state, showCardUsageEffect, hideCardUsageEffect }),
-    [state]
+    [state, showCardUsageEffect, hideCardUsageEffect]
   );
 
   return (

@@ -12,17 +12,8 @@ import { DeckPreview } from '../DeckBuilder/DeckPreview';
 export const DeckManagement = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [previewDeck, setPreviewDeck] = useState<DeckData>();
-  const { decks, mainDeck, setMainDeck, deleteDeck, setDeckPublic } = useDeck();
+  const { decks, mainDeck, deleteDeck, setDeckPublic } = useDeck();
   const { opMap, isLoading: isOpLoading } = useOriginalityMap();
-
-  const handleSetMainDeck = async (deckId: string) => {
-    try {
-      await setMainDeck(deckId);
-    } catch (error) {
-      console.error('メインデッキ設定エラー:', error);
-      alert('メインデッキの設定に失敗しました');
-    }
-  };
 
   const handleDeleteDeck = async (deckId: string, deckTitle: string) => {
     if (!confirm(`「${deckTitle}」を削除してもよろしいですか？`)) return;

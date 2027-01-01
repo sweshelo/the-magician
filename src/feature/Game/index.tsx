@@ -32,7 +32,7 @@ import { Field } from '../Field';
 import { MyFieldWrapper } from '../MyFieldWrapper';
 import { ICard } from '@/submodule/suit/types';
 import { Timer } from '../Timer';
-import { useCallback, useMemo, useRef, useState, useEffect } from 'react';
+import { useCallback, useRef, useState, useEffect } from 'react';
 import { UnitSelectionOverlay } from '@/component/ui/UnitSelectionOverlay';
 import { webSocketService } from '@/service/websocket';
 import { ChoicePanel } from '@/feature/ChoicePanel';
@@ -64,11 +64,7 @@ export const Game = ({ id }: RoomProps) => {
 
   const rule = useRule();
   const playerIds = Object.keys(usePlayers() ?? {});
-  const opponentId =
-    useMemo(
-      () => playerIds.find((id: string) => id !== currentPlayerId),
-      [playerIds, currentPlayerId]
-    ) ?? '';
+  const opponentId = playerIds.find(id => id !== currentPlayerId) ?? '';
   const opponent = usePlayer(opponentId);
 
   const sensors = useSensors(
@@ -119,9 +115,7 @@ export const Game = ({ id }: RoomProps) => {
     screenRef.current?.requestFullscreen();
   }, []);
 
-  const isMatching = useMemo(() => {
-    return opponentId == '';
-  }, [opponentId]);
+  const isMatching = opponentId === '';
 
   // 切断ハンドラーを設定
   useEffect(() => {

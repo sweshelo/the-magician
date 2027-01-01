@@ -85,6 +85,8 @@ export const useCardsDialog = (): CardsDialogContextType & {
     context.setResolvePromise(null);
     context.setTimeLimit(null);
 
+    // 同じカード・制限時間の選択が連続しても、次のカウントダウンを最初から始める。
+    context.advanceSelectorId();
     context.setSelection([]);
     context.setCards(cards);
     context.setDialogTitle(title);
