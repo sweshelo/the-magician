@@ -13,6 +13,7 @@ import { Button } from '@/component/interface/button';
 import { DeckPreview } from './DeckPreview';
 import { useSearchParams } from 'next/navigation';
 import { STARTER_DECK, STARTER_JOKERS } from '@/constants/deck';
+import type { DeckSaveTarget } from '@/type/deck';
 import { JokerSelectDialog } from './JokerSelectDialog';
 import { VirtualCardList } from './VirtualCardList';
 import { originality } from '@/helper/originality';
@@ -751,21 +752,14 @@ export const DeckBuilder = ({ implementedIds, opMap }: DeckBuilderProps) => {
   }, []);
 
   const handleSaveDeck = useCallback(
-    async (title: string, isMainDeck: boolean) => {
-      if (deck.length === 40) {
-        try {
-          const savedDeck = await saveDeckToStorage(title, deck, jokers, isMainDeck);
-          setCurrentDeckTitle(title);
-          setCurrentDeckId(savedDeck?.id ?? null);
-
-          alert(
-            `デッキ「${title}」が保存されました。${isMainDeck ? '（メインデッキに設定されました）' : ''}`
-          );
-        } catch (error) {
-          console.error('デッキ保存エラー:', error);
-          alert('デッキの保存に失敗しました。');
-        }
-      }
+    async (target: DeckSaveTarget, isMainDeck: boolean) => {
+      if (deck.length !== 40) throw new Error('デッキは40枚必要です。');
+      const savedDeck = await saveDeckToStorage(target, deck, jokers, isMainDeck);
+      setCurrentDeckTitle(savedDeck.title);
+      setCurrentDeckId(savedDeck.id);
+      alert(
+        `デッキ「${savedDeck.title}」が保存されました。${isMainDeck ? '（メインデッキに設定されました）' : ''}`
+      );
     },
     [deck, jokers, saveDeckToStorage]
   );

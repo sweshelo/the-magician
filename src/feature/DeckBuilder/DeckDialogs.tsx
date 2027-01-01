@@ -1,12 +1,13 @@
 'use client';
 
 import { useDeck } from '@/hooks/deck';
+import { DUPLICATE_DECK_TITLE, type DeckSaveTarget } from '@/type/deck';
 import { useState } from 'react';
 
 interface DeckSaveDialogProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (title: string, isMainDeck: boolean) => void;
+  onSave: (target: DeckSaveTarget, isMainDeck: boolean) => Promise<void>;
   deck: string[];
   jokers?: string[];
 }
@@ -18,11 +19,14 @@ export const DeckSaveDialog = ({
   deck,
   jokers = [],
 }: DeckSaveDialogProps) => {
-  const { decks, saveDeck, refreshDecks } = useDeck();
+  const { decks, saveDeck } = useDeck();
   const [title, setTitle] = useState('');
-  const [selectedDeck, setSelectedDeck] = useState<string | null>(null);
-  const [saveMode, setSaveMode] = useState<'new' | 'overwrite'>('new');
+  const [selectedDeckId, setSelectedDeckId] = useState<string | null>(null);
+  const [saveMode, setSaveMode] = useState<DeckSaveTarget['mode']>('new');
   const [isMainDeck, setIsMainDeck] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const duplicateTitle = saveMode === 'new' && decks.some(d => d.title.trim() === title.trim());
 
   // デッキコピー・インポート用
   const [copyFeedback, setCopyFeedback] = useState('');
@@ -34,26 +38,33 @@ export const DeckSaveDialog = ({
   const handleClose = () => {
     // Reset states when closing
     setTitle('');
-    setSelectedDeck(null);
+    setSelectedDeckId(null);
     setSaveMode('new');
     setIsMainDeck(false);
+    setSaveError('');
     onClose();
   };
 
-  const handleSave = () => {
-    const finalTitle = saveMode === 'new' ? title : selectedDeck!;
-    if (!finalTitle.trim()) {
-      alert('デッキのタイトルを入力してください。');
-      return;
+  const handleSave = async () => {
+    if (isSaving || duplicateTitle) return;
+    let target: DeckSaveTarget;
+    if (saveMode === 'new') {
+      if (!title.trim()) return;
+      target = { mode: 'new', title: title.trim() };
+    } else {
+      if (!selectedDeckId) return;
+      target = { mode: 'overwrite', id: selectedDeckId };
     }
-
-    onSave(finalTitle, isMainDeck);
-    handleClose();
-  };
-
-  const handleDeckSelect = (deckTitle: string) => {
-    setSelectedDeck(deckTitle);
-    setSaveMode('overwrite');
+    setIsSaving(true);
+    setSaveError('');
+    try {
+      await onSave(target, isMainDeck);
+      handleClose();
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : 'デッキの保存に失敗しました。');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleImport = async () => {
@@ -112,9 +123,8 @@ export const DeckSaveDialog = ({
 
     // 保存
     try {
-      await saveDeck(newTitle.trim(), obj.cards as string[], importJokers as string[], false);
+      await saveDeck({ mode: 'new', title: newTitle.trim() }, obj.cards, importJokers);
       setImportSuccess('デッキを作成しました');
-      await refreshDecks();
     } catch (error) {
       const message = error instanceof Error ? error.message : 'デッキの保存に失敗しました';
       setImportError(message);
@@ -125,20 +135,29 @@ export const DeckSaveDialog = ({
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-gray-800 p-6 rounded-lg max-w-md w-full">
+      <fieldset
+        disabled={isSaving}
+        className="bg-gray-800 p-6 rounded-lg max-w-md w-full max-h-[95dvh] overflow-y-auto"
+      >
         <h2 className="text-xl font-bold mb-4 text-white">デッキを保存</h2>
 
         <div className="mb-6">
           <div className="flex gap-4 mb-4">
             <button
               className={`px-3 py-1 rounded ${saveMode === 'new' ? 'bg-blue-500 text-white' : 'bg-gray-600'}`}
-              onClick={() => setSaveMode('new')}
+              onClick={() => {
+                setSaveMode('new');
+                setSaveError('');
+              }}
             >
               新規作成
             </button>
             <button
               className={`px-3 py-1 rounded ${saveMode === 'overwrite' ? 'bg-blue-500 text-white' : 'bg-gray-600'}`}
-              onClick={() => setSaveMode('overwrite')}
+              onClick={() => {
+                setSaveMode('overwrite');
+                setSaveError('');
+              }}
               disabled={decks.length === 0}
             >
               上書き
@@ -152,7 +171,10 @@ export const DeckSaveDialog = ({
                 type="text"
                 className="w-full p-2 border rounded bg-gray-700 text-white"
                 value={title}
-                onChange={e => setTitle(e.target.value)}
+                onChange={e => {
+                  setTitle(e.target.value);
+                  setSaveError('');
+                }}
                 placeholder="デッキ名を入力"
                 autoFocus
               />
@@ -173,15 +195,20 @@ export const DeckSaveDialog = ({
               <label className="block text-white mb-2">上書きするデッキを選択</label>
               <div className="max-h-60 overflow-y-auto bg-gray-700 rounded">
                 {decks.map(deckItem => (
-                  <div
-                    key={deckItem.title}
-                    className={`p-2 cursor-pointer hover:bg-gray-600 ${
-                      selectedDeck === deckItem.title ? 'bg-blue-500' : ''
+                  <button
+                    type="button"
+                    key={deckItem.id}
+                    aria-pressed={selectedDeckId === deckItem.id}
+                    className={`block w-full text-left p-2 cursor-pointer hover:bg-gray-600 ${
+                      selectedDeckId === deckItem.id ? 'bg-blue-500' : ''
                     }`}
-                    onClick={() => handleDeckSelect(deckItem.title)}
+                    onClick={() => {
+                      setSelectedDeckId(deckItem.id);
+                      setSaveError('');
+                    }}
                   >
                     <span className="text-white">{deckItem.title}</span>
-                  </div>
+                  </button>
                 ))}
               </div>
               <div className="mt-4">
@@ -199,6 +226,11 @@ export const DeckSaveDialog = ({
           )}
         </div>
 
+        {(duplicateTitle || saveError) && (
+          <p role="alert" className="text-red-300">
+            {duplicateTitle ? DUPLICATE_DECK_TITLE : saveError}
+          </p>
+        )}
         {/* --- デッキ内容コピー/インポート機能 --- */}
         <div className="mt-6 border-t border-gray-600 pt-4">
           {/* コピー */}
@@ -271,15 +303,15 @@ export const DeckSaveDialog = ({
             className="px-4 py-2 bg-blue-500 text-white rounded disabled:bg-blue-800 disabled:cursor-not-allowed"
             onClick={handleSave}
             disabled={
-              (saveMode === 'new' && !title.trim()) ||
-              (saveMode === 'overwrite' && !selectedDeck) ||
+              (saveMode === 'new' && (!title.trim() || duplicateTitle)) ||
+              (saveMode === 'overwrite' && !selectedDeckId) ||
               deck.length !== 40
             }
           >
-            保存
+            {isSaving ? '保存中…' : '保存'}
           </button>
         </div>
-      </div>
+      </fieldset>
     </div>
   );
 };

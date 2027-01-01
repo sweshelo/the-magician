@@ -4,7 +4,7 @@ import { createContext, useCallback, useEffect, useMemo, useState, type ReactNod
 import { useAuth } from '@/hooks/auth';
 import { DeckService } from '@/service/deck-service';
 import { setDeckPublic as setDeckPublicAction } from '@/actions/deck';
-import type { DeckData } from '@/type/deck';
+import type { DeckData, DeckSaveTarget } from '@/type/deck';
 
 export type DeckContextType = {
   decks: DeckData[];
@@ -14,7 +14,7 @@ export type DeckContextType = {
   // 操作
   refreshDecks: () => Promise<void>;
   saveDeck: (
-    title: string,
+    target: DeckSaveTarget,
     cards: string[],
     jokers?: string[],
     isMain?: boolean
@@ -84,14 +84,14 @@ export const DeckProvider = ({ children }: DeckProviderProps) => {
   // デッキを保存
   const saveDeck = useCallback(
     async (
-      title: string,
+      target: DeckSaveTarget,
       cards: string[],
       jokers: string[] = [],
       isMain: boolean = false
     ): Promise<DeckData> => {
       const saved = await DeckService.saveDeck(
         isAuthSkipped ? null : userId,
-        title,
+        target,
         cards,
         jokers,
         isMain

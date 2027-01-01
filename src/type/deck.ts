@@ -14,6 +14,11 @@ export type DeckData = {
   user_id?: string; // オーナーID（公開デッキ取得時に使用）
 };
 
+export type DeckSaveTarget = { mode: 'new'; title: string } | { mode: 'overwrite'; id: string };
+
+export const DUPLICATE_DECK_TITLE =
+  '同じ名前のデッキが既にあります。別の名前を入力するか、「上書き」で対象を選んでください。';
+
 /**
  * JOKERが存在しない古いデータを正規化する
  * DBへの移行時などに使用

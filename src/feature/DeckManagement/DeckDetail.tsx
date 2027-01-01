@@ -38,7 +38,7 @@ export const DeckDetail = ({ deck }: DeckDetailProps) => {
       return;
     }
 
-    saveDeck(deckName.trim(), deck.cards, deck.jokers, false)
+    saveDeck({ mode: 'new', title: deckName.trim() }, deck.cards, deck.jokers)
       .then(() => alert('保存しました'))
       .catch(() => alert('保存に失敗しました'));
   }, [saveDeck, decks, deck.cards, deck.jokers]);

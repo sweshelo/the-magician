@@ -1,5 +1,5 @@
 import { nanoid } from 'nanoid';
-import type { DeckData } from '@/type/deck';
+import { DUPLICATE_DECK_TITLE, type DeckData, type DeckSaveTarget } from '@/type/deck';
 
 // Re-export DeckData from centralized type definition
 export type { DeckData } from '@/type/deck';
@@ -60,44 +60,29 @@ export const LocalStorageHelper = {
 
   // Save a deck (new or overwrite)
   saveDeck: (
-    title: string,
+    target: DeckSaveTarget,
     cards: string[],
     jokers: string[] = [],
     isMainDeck: boolean = false
-  ): void => {
-    if (typeof window === 'undefined') {
-      return;
-    }
-
+  ): DeckData => {
     const decks = LocalStorageHelper.getAllDecks();
-    const existingDeckIndex = decks.findIndex(deck => deck.title === title);
-    const id = existingDeckIndex >= 0 ? decks[existingDeckIndex].id : nanoid();
-
-    if (existingDeckIndex >= 0) {
-      // Update existing deck
-      decks[existingDeckIndex] = { id, title, cards, jokers };
+    let saved: DeckData;
+    if (target.mode === 'overwrite') {
+      const index = decks.findIndex(deck => deck.id === target.id);
+      if (index < 0) throw new Error('上書きするデッキが見つかりません。');
+      saved = { ...decks[index], cards, jokers };
+      decks[index] = saved;
     } else {
-      // Add new deck
-      decks.push({ id, title, cards, jokers });
+      const title = target.title.trim();
+      if (!title) throw new Error('デッキ名を入力してください。');
+      if (decks.some(deck => deck.title.trim() === title)) throw new Error(DUPLICATE_DECK_TITLE);
+      saved = { id: nanoid(), title, cards, jokers };
+      decks.push(saved);
     }
 
     window.localStorage.setItem('decks', JSON.stringify(decks));
-
-    // If this is set as main deck, update the main deck reference
-    if (isMainDeck) {
-      window.localStorage.setItem('deck', id);
-    }
-  },
-
-  // Get a deck by title
-  getDeckByTitle: (title: string): DeckData | null => {
-    if (typeof window === 'undefined') {
-      return null;
-    }
-
-    const decks = LocalStorageHelper.getAllDecks();
-    const deck = decks.find(d => d.title === title);
-    return deck || null;
+    if (isMainDeck) LocalStorageHelper.setMainDeckId(saved.id);
+    return saved;
   },
 
   // Get a deck by ID
