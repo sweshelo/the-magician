@@ -101,6 +101,7 @@ export default async function OgImage({ params }: Props) {
                   {imgUrl ? (
                     <img
                       src={imgUrl}
+                      alt={master.get(catalogId)?.name ?? ''}
                       width={CARD_WIDTH}
                       height={CARD_HEIGHT}
                       style={{ width: CARD_WIDTH, height: CARD_HEIGHT, objectFit: 'cover' }}

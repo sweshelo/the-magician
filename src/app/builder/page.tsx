@@ -13,7 +13,7 @@ function DeckBuilderWrapper({
   implementedIds,
   opMap,
 }: {
-  implementedIds: string[];
+  implementedIds: string[] | null;
   opMap: Record<string, number>;
 }) {
   return (

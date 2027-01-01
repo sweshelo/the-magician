@@ -1,7 +1,12 @@
 import { createClient } from '@/lib/supabase/client';
 import { LocalStorageHelper } from './local-storage';
-import { normalizeDeckData, type DeckData } from '@/type/deck';
-import type { Deck, DeckInsert, DeckUpdate } from '@/type/supabase';
+import {
+  DUPLICATE_DECK_TITLE,
+  normalizeDeckData,
+  type DeckData,
+  type DeckSaveTarget,
+} from '@/type/deck';
+import type { Deck } from '@/type/supabase';
 
 /**
  * Deck（Supabase用）からDeckData（フロントエンド用）への変換
@@ -78,74 +83,42 @@ export const DeckService = {
    */
   async saveDeck(
     userId: string | null,
-    title: string,
+    target: DeckSaveTarget,
     cards: string[],
     jokers: string[] = [],
     isMain: boolean = false
   ): Promise<DeckData> {
     // ゲストモード
     if (!userId) {
-      LocalStorageHelper.saveDeck(title, cards, jokers, isMain);
-      const saved = LocalStorageHelper.getDeckByTitle(title);
-      if (!saved) throw new Error('デッキの保存に失敗しました');
-      return saved;
+      return LocalStorageHelper.saveDeck(target, cards, jokers, isMain);
     }
 
     const supabase = createClient();
 
-    // 既存のデッキを確認
-    const { data: existing, error: existingError } = await supabase
-      .from('decks')
-      .select('id')
-      .eq('user_id', userId)
-      .eq('title', title)
-      .maybeSingle();
-
-    if (existingError) {
-      console.error('既存デッキ確認エラー:', existingError);
-      throw existingError;
-    }
-
-    if (existing) {
-      // 更新
-      const updateData: DeckUpdate = {
-        cards,
-        jokers,
-        is_main: isMain,
-      };
-
+    if (target.mode === 'overwrite') {
       const { data, error } = await supabase
         .from('decks')
-        .update(updateData)
-        .eq('id', existing.id)
+        .update({ cards, jokers, is_main: isMain })
+        .eq('user_id', userId)
+        .eq('id', target.id)
         .select()
         .single();
 
-      if (error) {
-        console.error('デッキ更新エラー:', error);
-        throw error;
-      }
-
-      return fromSupabaseDeck(data);
-    } else {
-      // 新規作成
-      const insertData: DeckInsert = {
-        user_id: userId,
-        title,
-        cards,
-        jokers,
-        is_main: isMain,
-      };
-
-      const { data, error } = await supabase.from('decks').insert(insertData).select().single();
-
-      if (error) {
-        console.error('デッキ作成エラー:', error);
-        throw error;
-      }
-
+      if (error) throw error;
       return fromSupabaseDeck(data);
     }
+
+    // 同時保存でも既存データを更新しないよう、重複判定は (user_id, title) の一意制約に任せる。
+    const title = target.title.trim();
+    if (!title) throw new Error('デッキ名を入力してください。');
+    const { data, error } = await supabase
+      .from('decks')
+      .insert({ user_id: userId, title, cards, jokers, is_main: isMain })
+      .select()
+      .single();
+    if (error?.code === '23505') throw new Error(DUPLICATE_DECK_TITLE);
+    if (error) throw error;
+    return fromSupabaseDeck(data);
   },
 
   /**
@@ -210,7 +183,13 @@ export const DeckService = {
         const normalized = normalizeDeckData(deck);
         const isMain = deck.id === mainDeckId;
 
-        await this.saveDeck(userId, normalized.title, normalized.cards, normalized.jokers, isMain);
+        await this.saveDeck(
+          userId,
+          { mode: 'new', title: normalized.title },
+          normalized.cards,
+          normalized.jokers,
+          isMain
+        );
 
         success++;
       } catch (error) {

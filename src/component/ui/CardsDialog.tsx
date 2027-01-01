@@ -3,7 +3,6 @@ import { CardView } from './CardView';
 
 interface CardsDialogViewProps {
   cards: ICard[];
-  isAnimating?: boolean;
   handleCardClick?: (card: ICard) => void;
   selection?: ICard['id'][];
   width?: number;
@@ -12,7 +11,6 @@ interface CardsDialogViewProps {
 
 export const CardsDialogView = ({
   cards,
-  isAnimating,
   handleCardClick,
   selection,
   width = 1192,
@@ -21,11 +19,7 @@ export const CardsDialogView = ({
   return (
     <div
       className="bg-slate-800/35 w-full p-4 overflow-auto border-y-3 border-white p-3 box-border"
-      style={{
-        height: `${height}px`,
-        opacity: isAnimating ? 1 : 0,
-        transition: 'opacity 100ms ease-in-out',
-      }}
+      style={{ height }}
     >
       {/* Center container */}
       <div className="flex justify-center">

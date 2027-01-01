@@ -173,14 +173,6 @@ export const SoundManagerV2Provider: React.FC<{ children: React.ReactNode }> = (
 
         setIsAudioReady(true);
         audioInitializedRef.current = true;
-
-        // Process any pending sounds
-        while (pendingSoundsRef.current.length > 0) {
-          const soundId = pendingSoundsRef.current.shift();
-          if (soundId) {
-            playSoundById(soundId);
-          }
-        }
       } catch (error) {
         console.error('Error initializing audio:', error);
       }
@@ -568,6 +560,12 @@ export const SoundManagerV2Provider: React.FC<{ children: React.ReactNode }> = (
     },
     [isAudioReady]
   );
+
+  // 初期化後の再描画で再生する。初期化中の関数で再生すると待ち行列に戻ってしまう。
+  useEffect(() => {
+    if (!isAudioReady) return;
+    pendingSoundsRef.current.splice(0).forEach(playSoundById);
+  }, [isAudioReady, playSoundById]);
 
   // Public API: play sound by ID
   const play = useCallback(

@@ -1,7 +1,7 @@
 'use client';
 
 import { ICard } from '@/submodule/suit/types';
-import { createContext, ReactNode, useState } from 'react';
+import { createContext, ReactNode, useReducer, useState } from 'react';
 
 export type CardsDialogContextType = {
   cards: ICard[] | undefined;
@@ -11,6 +11,8 @@ export type CardsDialogContextType = {
   isOpen: boolean;
   isSelector: boolean;
   setIsSelector: React.Dispatch<React.SetStateAction<boolean>>;
+  selectorId: number;
+  advanceSelectorId: () => void;
   count: number;
   setCount: React.Dispatch<React.SetStateAction<number>>;
   selection: string[];
@@ -29,6 +31,7 @@ export const CardsDialogProvider = ({ children }: { children: ReactNode }) => {
   const [cards, setCards] = useState<ICard[] | undefined>(undefined);
   const [dialogTitle, setDialogTitle] = useState<string>('');
   const [isSelector, setIsSelector] = useState<boolean>(true);
+  const [selectorId, advanceSelectorId] = useReducer((id: number) => id + 1, 0);
   const [count, setCount] = useState(1);
   const [selection, setSelection] = useState<string[]>([]);
   const [resolvePromise, setResolvePromise] = useState<((value: string[]) => void) | null>(null);
@@ -48,6 +51,8 @@ export const CardsDialogProvider = ({ children }: { children: ReactNode }) => {
         isOpen,
         isSelector,
         setIsSelector,
+        selectorId,
+        advanceSelectorId,
         count,
         setCount,
         selection,

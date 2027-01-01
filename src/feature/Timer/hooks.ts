@@ -3,6 +3,7 @@ import { createContext, ReactNode, useContext } from 'react';
 // 型定義
 export interface TimerContextType {
   totalSeconds: number; // 残り秒数
+  totalMilliseconds: number; // 円と小数表示用の残り時間
   maxTime: number; // 最大秒数（サークル比率計算用）
   isRunning: boolean;
   pauseTimer: () => void;

@@ -24,7 +24,7 @@ export const MigrationBanner = () => {
       const migrationResult = await migrateFromLocalStorage();
       setResult(migrationResult);
 
-      if (migrationResult.success > 0) {
+      if (migrationResult.success > 0 && migrationResult.failed === 0) {
         setShowConfirm(true);
       }
     } catch (error) {
@@ -69,7 +69,12 @@ export const MigrationBanner = () => {
       {result && !showConfirm && (
         <div className="text-blue-200">
           <p>移行完了: {result.success}件成功</p>
-          {result.failed > 0 && <p className="text-yellow-400">{result.failed}件失敗</p>}
+          {result.failed > 0 && (
+            <p className="text-yellow-400">
+              同名のデッキがある場合など、{result.failed}
+              件を移行できませんでした。ローカルのデッキは保持しています。
+            </p>
+          )}
         </div>
       )}
 

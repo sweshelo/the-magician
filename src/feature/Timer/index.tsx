@@ -5,7 +5,7 @@ import { useSystemContext } from '@/hooks/system/hooks';
 import { useIsMyTurn, useRule } from '@/hooks/game/hooks';
 
 const CircularTimer = () => {
-  const { totalSeconds, maxTime, setOnExpire } = useTimer();
+  const { totalSeconds, totalMilliseconds, maxTime, setOnExpire } = useTimer();
   const { operable, setOperable } = useSystemContext();
   const { game } = useGameStore();
   const isMyTurn = useIsMyTurn();
@@ -13,7 +13,7 @@ const CircularTimer = () => {
   const turnEndRef = useRef<(() => void) | null>(null);
 
   // 残り時間の割合を計算
-  const timeRatio = maxTime > 0 ? totalSeconds / maxTime : 0;
+  const timeRatio = maxTime > 0 ? Math.min(1, totalMilliseconds / (maxTime * 1000)) : 0;
 
   // 残り時間に応じた色を決定
   const getColor = () => {
@@ -35,9 +35,10 @@ const CircularTimer = () => {
   const rotation = 270;
 
   // 分と秒とミリ秒の表示形式
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = Math.floor(totalSeconds % 60);
-  const deciseconds = Math.floor((totalSeconds % 1) * 10);
+  const remainingTenths = Math.ceil(totalMilliseconds / 100);
+  const minutes = Math.floor(remainingTenths / 600);
+  const seconds = Math.floor(remainingTenths / 10) % 60;
+  const deciseconds = remainingTenths % 10;
   const timeDisplay = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}.${deciseconds}`;
 
   const { send } = useWebSocketGame();

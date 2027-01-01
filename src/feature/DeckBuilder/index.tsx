@@ -5,14 +5,23 @@ import { CardView } from '@/component/ui/CardView';
 import { defaultUIColors } from '@/helper/color';
 import master from '@/submodule/suit/catalog/catalog';
 import { ICard, Catalog } from '@/submodule/suit/types';
-import { useCallback, useMemo, useState, memo, useRef, useLayoutEffect } from 'react';
+import {
+  useCallback,
+  useMemo,
+  useState,
+  memo,
+  useRef,
+  useLayoutEffect,
+  useTransition,
+} from 'react';
 import { DeckSaveDialog } from './DeckDialogs';
 import { DeckListModal } from '@/component/ui/DeckListModal';
 import { useDeck } from '@/hooks/deck';
 import { Button } from '@/component/interface/button';
 import { DeckPreview } from './DeckPreview';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { STARTER_DECK, STARTER_JOKERS } from '@/constants/deck';
+import type { DeckSaveTarget } from '@/type/deck';
 import { JokerSelectDialog } from './JokerSelectDialog';
 import { VirtualCardList } from './VirtualCardList';
 import { originality } from '@/helper/originality';
@@ -70,6 +79,7 @@ const FilterControls = memo(
     toggleType,
     selectedCosts,
     toggleCost,
+    implementationAvailable,
     showImplemented,
     setShowImplemented,
     showNotImplemented,
@@ -96,6 +106,7 @@ const FilterControls = memo(
     toggleType: (type: string) => void;
     selectedCosts: (number | string)[];
     toggleCost: (cost: number | string) => void;
+    implementationAvailable: boolean;
     showImplemented: boolean;
     setShowImplemented: (v: boolean) => void;
     showNotImplemented: boolean;
@@ -161,32 +172,32 @@ const FilterControls = memo(
               ))}
             </div>
 
-            {/* 効果実装済みのみ表示チェックボックス */}
-            <div className="px-4 my-2 flex items-center">
-              <input
-                id="show-implemented"
-                type="checkbox"
-                className="mr-2"
-                checked={showImplemented}
-                onChange={e => setShowImplemented(e.target.checked)}
-              />
-              <label htmlFor="show-implemented" className="select-none cursor-pointer">
-                効果実装済みを表示
-              </label>
-            </div>
-            {/* 効果実装済みのみ表示チェックボックス */}
-            <div className="px-4 my-2 flex items-center">
-              <input
-                id="show-not-implemented"
-                type="checkbox"
-                className="mr-2"
-                checked={showNotImplemented}
-                onChange={e => setShowNotImplemented(e.target.checked)}
-              />
-              <label htmlFor="show-not-implemented" className="select-none cursor-pointer">
-                効果未実装を表示
-              </label>
-            </div>
+            <fieldset disabled={!implementationAvailable} className="disabled:opacity-50">
+              <div className="px-4 my-2 flex items-center">
+                <input
+                  id="show-implemented"
+                  type="checkbox"
+                  className="mr-2"
+                  checked={showImplemented}
+                  onChange={e => setShowImplemented(e.target.checked)}
+                />
+                <label htmlFor="show-implemented" className="select-none cursor-pointer">
+                  効果実装済みを表示
+                </label>
+              </div>
+              <div className="px-4 my-2 flex items-center">
+                <input
+                  id="show-not-implemented"
+                  type="checkbox"
+                  className="mr-2"
+                  checked={showNotImplemented}
+                  onChange={e => setShowNotImplemented(e.target.checked)}
+                />
+                <label htmlFor="show-not-implemented" className="select-none cursor-pointer">
+                  効果未実装を表示
+                </label>
+              </div>
+            </fieldset>
             {/* 検索ボックス */}
             <div className="px-4 my-6">
               <input
@@ -440,11 +451,17 @@ const DeckView = memo(
 DeckView.displayName = 'DeckView';
 
 type DeckBuilderProps = {
-  implementedIds?: string[];
+  implementedIds: string[] | null;
   opMap: Record<string, number>;
 };
 
 export const DeckBuilder = ({ implementedIds, opMap }: DeckBuilderProps) => {
+  const router = useRouter();
+  const [isRetrying, startRetry] = useTransition();
+  const implemented = useMemo(
+    () => (implementedIds === null ? null : new Set(implementedIds)),
+    [implementedIds]
+  );
   // useDeck hook for Supabase/LocalStorage deck management
   const {
     decks,
@@ -457,9 +474,9 @@ export const DeckBuilder = ({ implementedIds, opMap }: DeckBuilderProps) => {
   // Dialog visibility states
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
 
-  // DeckView高さ管理
-  const [deckViewHeight, setDeckViewHeight] = useState(0);
+  const [listOffset, setListOffset] = useState(0);
   const deckViewRef = useRef<HTMLDivElement>(null);
+  const filtersRef = useRef<HTMLDivElement>(null);
   const [loadDialogOpen, setLoadDialogOpen] = useState(false);
 
   // Deck state
@@ -469,16 +486,16 @@ export const DeckBuilder = ({ implementedIds, opMap }: DeckBuilderProps) => {
   const [jokers, setJokers] = useState<string[]>([]);
   const [jokerDialogOpen, setJokerDialogOpen] = useState(false);
 
-  // DeckView高さを追従
+  // 表示設定の開閉やデッキ名の折り返しで、一覧の先頭位置が変わる。
   useLayoutEffect(() => {
-    const updateHeight = () => {
-      if (deckViewRef.current) {
-        setDeckViewHeight(deckViewRef.current.offsetHeight);
-      }
-    };
-    updateHeight();
-    const observer = new ResizeObserver(updateHeight);
-    if (deckViewRef.current) observer.observe(deckViewRef.current);
+    const header = deckViewRef.current;
+    const filters = filtersRef.current;
+    if (!header || !filters) return;
+    const observer = new ResizeObserver(() => {
+      setListOffset(filters.getBoundingClientRect().bottom + window.scrollY);
+    });
+    observer.observe(header);
+    observer.observe(filters);
     return () => observer.disconnect();
   }, []);
 
@@ -700,11 +717,10 @@ export const DeckBuilder = ({ implementedIds, opMap }: DeckBuilderProps) => {
       );
     });
 
-    if (implementedIds && implementedIds.length > 0) {
-      catalogs = catalogs.filter(catalog => {
-        const isImplemented = implementedIds.includes(catalog.id);
-        return (showImplemented && isImplemented) || (showNotImplemented && !isImplemented);
-      });
+    if (implemented !== null) {
+      catalogs = catalogs.filter(catalog =>
+        implemented.has(catalog.id) ? showImplemented : showNotImplemented
+      );
     }
 
     // ソート処理
@@ -729,7 +745,7 @@ export const DeckBuilder = ({ implementedIds, opMap }: DeckBuilderProps) => {
 
     return catalogs;
   }, [
-    implementedIds,
+    implemented,
     searchQuery,
     selectedRarities,
     selectedColors,
@@ -751,21 +767,14 @@ export const DeckBuilder = ({ implementedIds, opMap }: DeckBuilderProps) => {
   }, []);
 
   const handleSaveDeck = useCallback(
-    async (title: string, isMainDeck: boolean) => {
-      if (deck.length === 40) {
-        try {
-          const savedDeck = await saveDeckToStorage(title, deck, jokers, isMainDeck);
-          setCurrentDeckTitle(title);
-          setCurrentDeckId(savedDeck?.id ?? null);
-
-          alert(
-            `デッキ「${title}」が保存されました。${isMainDeck ? '（メインデッキに設定されました）' : ''}`
-          );
-        } catch (error) {
-          console.error('デッキ保存エラー:', error);
-          alert('デッキの保存に失敗しました。');
-        }
-      }
+    async (target: DeckSaveTarget, isMainDeck: boolean) => {
+      if (deck.length !== 40) throw new Error('デッキは40枚必要です。');
+      const savedDeck = await saveDeckToStorage(target, deck, jokers, isMainDeck);
+      setCurrentDeckTitle(savedDeck.title);
+      setCurrentDeckId(savedDeck.id);
+      alert(
+        `デッキ「${savedDeck.title}」が保存されました。${isMainDeck ? '（メインデッキに設定されました）' : ''}`
+      );
     },
     [deck, jokers, saveDeckToStorage]
   );
@@ -852,7 +861,7 @@ export const DeckBuilder = ({ implementedIds, opMap }: DeckBuilderProps) => {
       <CardDetailWindow />
       <div
         ref={deckViewRef}
-        className="w-full flex flex-col items-center justify-center fixed top-0 left-0 right-0 z-10 bg-gray-800 bg-opacity-90 p-4 shadow-lg"
+        className="w-full flex flex-col items-center justify-center sticky top-0 z-10 bg-gray-800 bg-opacity-90 p-4 shadow-lg"
       >
         <div className="w-full overflow-x-auto px-4">
           <div className="inline-block">
@@ -913,11 +922,27 @@ export const DeckBuilder = ({ implementedIds, opMap }: DeckBuilderProps) => {
         </div>
       </div>
 
-      {/* Spacer div to push content below the fixed deck view */}
-      <div style={{ height: deckViewHeight }}></div>
-
-      <div className="w-full flex flex-col items-center">
+      <div ref={filtersRef} className="w-full flex flex-col items-center">
+        {implemented === null && (
+          <div
+            role="status"
+            className="flex flex-wrap items-center gap-3 mx-4 mt-4 p-3 rounded bg-amber-950 text-amber-100"
+          >
+            <span>
+              効果の実装状況を取得できませんでした。実装状況による絞り込みを一時停止しています。
+            </span>
+            <button
+              type="button"
+              className="rounded border px-3 py-1 disabled:opacity-60"
+              disabled={isRetrying}
+              onClick={() => startRetry(() => router.refresh())}
+            >
+              {isRetrying ? '取得中…' : '再試行'}
+            </button>
+          </div>
+        )}
         <FilterControls
+          implementationAvailable={implemented !== null}
           searchQuery={searchQuery}
           setSearchQuery={handleSearchChange}
           selectedRarities={selectedRarities}
@@ -944,9 +969,16 @@ export const DeckBuilder = ({ implementedIds, opMap }: DeckBuilderProps) => {
           sortBy={sortBy}
           setSortBy={setSortBy}
         />
-
-        <VirtualCardList catalogs={filteredCatalogs} addToDeck={addToDeck} />
       </div>
+      {filteredCatalogs.length === 0 ? (
+        <p className="p-4 text-center">条件に一致するカードがありません。</p>
+      ) : (
+        <VirtualCardList
+          catalogs={filteredCatalogs}
+          addToDeck={addToDeck}
+          scrollMargin={listOffset}
+        />
+      )}
       {/* Deck Management Dialogs */}
       <JokerSelectDialog
         isOpen={jokerDialogOpen}

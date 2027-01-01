@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useOverclockEffect } from '@/hooks/overclock-effect';
+import './OverclockEffect.css';
 
 interface OverclockEffectProps {
   unitId: string;
@@ -177,70 +178,6 @@ export const OverclockEffect: React.FC<OverclockEffectProps> = ({ unitId, onComp
         };
     }
   };
-
-  // CSS for laurel leaf shape - more realistic
-  const leafBaseStyle = `
-    position: absolute;
-    width: 20px;
-    height: 36px;
-    transform-origin: center bottom;
-    background: linear-gradient(135deg, rgba(218, 165, 32, 0.9) 0%, rgba(255, 215, 0, 0.7) 60%, rgba(255, 223, 0, 0.8) 100%);
-    border-radius: 60% 40% 60% 40% / 70% 40% 60% 30%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    overflow: hidden;
-  `;
-
-  const leafVeinStyle = `
-    &:after {
-      content: '';
-      position: absolute;
-      width: 1px;
-      height: 70%;
-      background: rgba(255, 255, 255, 0.5);
-      top: 15%;
-    }
-  `;
-
-  // CSS animation for glint effect
-  const glintAnimation = `
-    @keyframes glint {
-      0% { opacity: 0; transform: translateY(10px) rotate(-45deg) scale(0); }
-      10% { opacity: 0.9; transform: translateY(0) rotate(-45deg) scale(1); }
-      60% { opacity: 0; transform: translateY(-10px) rotate(-45deg) scale(0); }
-      100% { opacity: 0; transform: translateY(-10px) rotate(-45deg) scale(0); }
-    }
-  `;
-
-  // Add CSS to document
-  useEffect(() => {
-    if (typeof document !== 'undefined') {
-      const style = document.createElement('style');
-      style.textContent = `
-        .laurel-leaf {
-          ${leafBaseStyle}
-          ${leafVeinStyle}
-        }
-        
-        .leaf-glint {
-          position: absolute;
-          width: 8px;
-          height: 1px;
-          background: white;
-          opacity: 0;
-          transform-origin: center center;
-        }
-        
-        ${glintAnimation}
-      `;
-      document.head.appendChild(style);
-
-      return () => {
-        document.head.removeChild(style);
-      };
-    }
-  }, []);
 
   return (
     <div className="absolute inset-0 pointer-events-none" data-unit-id={unitId}>

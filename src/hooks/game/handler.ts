@@ -10,7 +10,6 @@ import { useCardUsageEffect } from '../card-usage-effect';
 import { useSelfId } from '@/hooks/player-identity';
 import { useTimer as useGameTimer } from '@/feature/Timer/hooks';
 import { GameState, useGameStore } from './context';
-import { useRule } from './hooks';
 import { useMulligan, useTimer as useMulliganTimer } from '../mulligan/context';
 
 import { useAttackAnimation } from '../attack-animation';
@@ -37,9 +36,6 @@ export const useHandler = () => {
   const { play } = useSoundV2();
   const { setOperable } = useSystemContext();
   const { pauseTimer, resumeTimer, setRemainingTime, resetWithDuration } = useGameTimer();
-  const rule = useRule();
-  // タイマー強制が明示的に無効な場合のみ、選択の時間制限を外す。
-  const timed = rule?.misc?.autoEndOnTimeout !== false;
   const { closeCardsDialog } = useCardsDialog();
   const { startAttackDeclaration, startBlockDeclaration, proceedToPreparation, cancelLaunch } =
     useAttackAnimation();
@@ -105,6 +101,8 @@ export const useHandler = () => {
       // カード効果選択
       case 'Choices': {
         const { choices } = payload;
+        // タイマー強制が明示的に無効な場合のみ、選択の時間制限を外す。
+        const timed = useGameStore.getState().rule?.misc?.autoEndOnTimeout !== false;
 
         switch (choices.type) {
           case 'option': {
@@ -307,8 +305,8 @@ export const useHandler = () => {
         const isMyTurn = payload.player === selfId;
         play('turnchange');
         showTurnChangeEffect({ turn: payload.isFirst ? 'first' : 'second' });
-        // ルールの turnTime でリセット
-        const turnTime = rule?.system?.turnTime ?? 60;
+        // 直前のSyncがまだ再描画されていなくても最新ルールを使う。
+        const turnTime = useGameStore.getState().rule?.system?.turnTime ?? 60;
         resetWithDuration(turnTime);
         if (!isMyTurn) setOperable(false);
         break;

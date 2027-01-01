@@ -30,7 +30,7 @@ export function DeckFullPreview({ deck, isOwns }: { deck: Deck; isOwns?: boolean
     }
 
     // 保存
-    saveDeck(deckName.trim(), deck.cards, deck.jokers, false)
+    saveDeck({ mode: 'new', title: deckName.trim() }, deck.cards, deck.jokers)
       .then(() => alert('保存しました'))
       .catch(() => alert('保存に失敗しました'));
   }, [saveDeck, decks, deck.cards, deck.jokers]);
