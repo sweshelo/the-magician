@@ -5,13 +5,21 @@ import { CardView } from '@/component/ui/CardView';
 import { defaultUIColors } from '@/helper/color';
 import master from '@/submodule/suit/catalog/catalog';
 import { ICard, Catalog } from '@/submodule/suit/types';
-import { useCallback, useMemo, useState, memo, useRef, useLayoutEffect } from 'react';
+import {
+  useCallback,
+  useMemo,
+  useState,
+  memo,
+  useRef,
+  useLayoutEffect,
+  useTransition,
+} from 'react';
 import { DeckSaveDialog } from './DeckDialogs';
 import { DeckListModal } from '@/component/ui/DeckListModal';
 import { useDeck } from '@/hooks/deck';
 import { Button } from '@/component/interface/button';
 import { DeckPreview } from './DeckPreview';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { STARTER_DECK, STARTER_JOKERS } from '@/constants/deck';
 import type { DeckSaveTarget } from '@/type/deck';
 import { JokerSelectDialog } from './JokerSelectDialog';
@@ -71,6 +79,7 @@ const FilterControls = memo(
     toggleType,
     selectedCosts,
     toggleCost,
+    implementationAvailable,
     showImplemented,
     setShowImplemented,
     showNotImplemented,
@@ -97,6 +106,7 @@ const FilterControls = memo(
     toggleType: (type: string) => void;
     selectedCosts: (number | string)[];
     toggleCost: (cost: number | string) => void;
+    implementationAvailable: boolean;
     showImplemented: boolean;
     setShowImplemented: (v: boolean) => void;
     showNotImplemented: boolean;
@@ -162,32 +172,32 @@ const FilterControls = memo(
               ))}
             </div>
 
-            {/* 効果実装済みのみ表示チェックボックス */}
-            <div className="px-4 my-2 flex items-center">
-              <input
-                id="show-implemented"
-                type="checkbox"
-                className="mr-2"
-                checked={showImplemented}
-                onChange={e => setShowImplemented(e.target.checked)}
-              />
-              <label htmlFor="show-implemented" className="select-none cursor-pointer">
-                効果実装済みを表示
-              </label>
-            </div>
-            {/* 効果実装済みのみ表示チェックボックス */}
-            <div className="px-4 my-2 flex items-center">
-              <input
-                id="show-not-implemented"
-                type="checkbox"
-                className="mr-2"
-                checked={showNotImplemented}
-                onChange={e => setShowNotImplemented(e.target.checked)}
-              />
-              <label htmlFor="show-not-implemented" className="select-none cursor-pointer">
-                効果未実装を表示
-              </label>
-            </div>
+            <fieldset disabled={!implementationAvailable} className="disabled:opacity-50">
+              <div className="px-4 my-2 flex items-center">
+                <input
+                  id="show-implemented"
+                  type="checkbox"
+                  className="mr-2"
+                  checked={showImplemented}
+                  onChange={e => setShowImplemented(e.target.checked)}
+                />
+                <label htmlFor="show-implemented" className="select-none cursor-pointer">
+                  効果実装済みを表示
+                </label>
+              </div>
+              <div className="px-4 my-2 flex items-center">
+                <input
+                  id="show-not-implemented"
+                  type="checkbox"
+                  className="mr-2"
+                  checked={showNotImplemented}
+                  onChange={e => setShowNotImplemented(e.target.checked)}
+                />
+                <label htmlFor="show-not-implemented" className="select-none cursor-pointer">
+                  効果未実装を表示
+                </label>
+              </div>
+            </fieldset>
             {/* 検索ボックス */}
             <div className="px-4 my-6">
               <input
@@ -441,11 +451,17 @@ const DeckView = memo(
 DeckView.displayName = 'DeckView';
 
 type DeckBuilderProps = {
-  implementedIds?: string[];
+  implementedIds: string[] | null;
   opMap: Record<string, number>;
 };
 
 export const DeckBuilder = ({ implementedIds, opMap }: DeckBuilderProps) => {
+  const router = useRouter();
+  const [isRetrying, startRetry] = useTransition();
+  const implemented = useMemo(
+    () => (implementedIds === null ? null : new Set(implementedIds)),
+    [implementedIds]
+  );
   // useDeck hook for Supabase/LocalStorage deck management
   const {
     decks,
@@ -701,11 +717,10 @@ export const DeckBuilder = ({ implementedIds, opMap }: DeckBuilderProps) => {
       );
     });
 
-    if (implementedIds && implementedIds.length > 0) {
-      catalogs = catalogs.filter(catalog => {
-        const isImplemented = implementedIds.includes(catalog.id);
-        return (showImplemented && isImplemented) || (showNotImplemented && !isImplemented);
-      });
+    if (implemented !== null) {
+      catalogs = catalogs.filter(catalog =>
+        implemented.has(catalog.id) ? showImplemented : showNotImplemented
+      );
     }
 
     // ソート処理
@@ -730,7 +745,7 @@ export const DeckBuilder = ({ implementedIds, opMap }: DeckBuilderProps) => {
 
     return catalogs;
   }, [
-    implementedIds,
+    implemented,
     searchQuery,
     selectedRarities,
     selectedColors,
@@ -908,7 +923,26 @@ export const DeckBuilder = ({ implementedIds, opMap }: DeckBuilderProps) => {
       </div>
 
       <div ref={filtersRef} className="w-full flex flex-col items-center">
+        {implemented === null && (
+          <div
+            role="status"
+            className="flex flex-wrap items-center gap-3 mx-4 mt-4 p-3 rounded bg-amber-950 text-amber-100"
+          >
+            <span>
+              効果の実装状況を取得できませんでした。実装状況による絞り込みを一時停止しています。
+            </span>
+            <button
+              type="button"
+              className="rounded border px-3 py-1 disabled:opacity-60"
+              disabled={isRetrying}
+              onClick={() => startRetry(() => router.refresh())}
+            >
+              {isRetrying ? '取得中…' : '再試行'}
+            </button>
+          </div>
+        )}
         <FilterControls
+          implementationAvailable={implemented !== null}
           searchQuery={searchQuery}
           setSearchQuery={handleSearchChange}
           selectedRarities={selectedRarities}
@@ -936,11 +970,15 @@ export const DeckBuilder = ({ implementedIds, opMap }: DeckBuilderProps) => {
           setSortBy={setSortBy}
         />
       </div>
-      <VirtualCardList
-        catalogs={filteredCatalogs}
-        addToDeck={addToDeck}
-        scrollMargin={listOffset}
-      />
+      {filteredCatalogs.length === 0 ? (
+        <p className="p-4 text-center">条件に一致するカードがありません。</p>
+      ) : (
+        <VirtualCardList
+          catalogs={filteredCatalogs}
+          addToDeck={addToDeck}
+          scrollMargin={listOffset}
+        />
+      )}
       {/* Deck Management Dialogs */}
       <JokerSelectDialog
         isOpen={jokerDialogOpen}

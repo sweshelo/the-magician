@@ -122,7 +122,7 @@ async function fetchRankingMaster(options: RankingOptions = {}): Promise<Ranking
   // Append implemented cards with 0 usage
   const seenNames = new Set(nameCounts.keys());
   const zeroUsageEntries: RankingEntry[] = [];
-  for (const id of implementedIds) {
+  for (const id of implementedIds ?? []) {
     const card = master.get(id);
     if (!card) continue;
     if (seenNames.has(card.name) || card.species?.includes('ウィルス')) continue;
@@ -222,7 +222,7 @@ async function fetchWeightedRanking(): Promise<RankingMasterResponse> {
   const implementedIds = await getImplementedCardIds();
   const seenNames = new Set(weightedCounts.keys());
   const zeroUsageEntries: RankingEntry[] = [];
-  for (const id of implementedIds) {
+  for (const id of implementedIds ?? []) {
     const card = master.get(id);
     if (!card || seenNames.has(card.name) || card.species?.includes('ウィルス')) continue;
     seenNames.add(card.name);
