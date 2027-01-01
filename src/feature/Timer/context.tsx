@@ -1,10 +1,14 @@
 'use client';
 
-import { useRef, useCallback } from 'react';
+import { useRef, useCallback, useState } from 'react';
 import { useTimer as useTimerHook } from 'react-timer-hook';
 import { TimerContext, TimerContextType, TimerProviderProps } from './hooks';
 
+const getExpiryTimestamp = (seconds: number) => new Date(Date.now() + Math.round(seconds * 1000));
+
 export const TimerProvider = ({ children, initialTime = 60 }: TimerProviderProps) => {
+  // 残り時間の同期や一時停止では、ターン開始時の持ち時間を変えない。
+  const [maxTime, setMaxTime] = useState(initialTime);
   // タイマー開始時刻
   const startTimeRef = useRef<number | null>(null);
   // 開始時の残り秒数
@@ -20,12 +24,6 @@ export const TimerProvider = ({ children, initialTime = 60 }: TimerProviderProps
     expireFiredRef.current = false;
   }, []);
 
-  const getExpiryTimestamp = (seconds: number) => {
-    const time = new Date();
-    time.setSeconds(time.getSeconds() + seconds);
-    return time;
-  };
-
   const handleExpire = useCallback(() => {
     if (onExpireRef.current && !expireFiredRef.current) {
       expireFiredRef.current = true;
@@ -33,41 +31,48 @@ export const TimerProvider = ({ children, initialTime = 60 }: TimerProviderProps
     }
   }, []);
 
-  const { totalSeconds, isRunning, restart } = useTimerHook({
+  const { totalSeconds, totalMilliseconds, isRunning, restart } = useTimerHook({
     expiryTimestamp: getExpiryTimestamp(initialTime),
     autoStart: false,
     interval: 100,
     onExpire: handleExpire,
   });
 
-  const resetTimer = useCallback(() => {
-    startTimeRef.current = null;
-    startSecondsRef.current = initialTime;
-    pausedSecondsRef.current = initialTime;
-    restart(getExpiryTimestamp(initialTime), false);
-  }, [initialTime, restart]);
+  const resetWithDuration = useCallback(
+    (seconds: number) => {
+      setMaxTime(seconds);
+      startTimeRef.current = null;
+      startSecondsRef.current = seconds;
+      pausedSecondsRef.current = seconds;
+      restart(getExpiryTimestamp(seconds), false);
+    },
+    [restart]
+  );
+
+  const resetTimer = useCallback(() => resetWithDuration(maxTime), [maxTime, resetWithDuration]);
 
   const resumeTimer = useCallback(() => {
-    const secondsToUse = pausedSecondsRef.current ?? initialTime;
+    const secondsToUse = pausedSecondsRef.current ?? maxTime;
     startTimeRef.current = Date.now();
     startSecondsRef.current = secondsToUse;
     pausedSecondsRef.current = null;
     restart(getExpiryTimestamp(secondsToUse), true);
-  }, [initialTime, restart]);
+  }, [maxTime, restart]);
 
   const pauseTimer = useCallback(() => {
     // 開始時刻から経過時間を計算して残り時間を求める
     if (startTimeRef.current !== null) {
       const elapsed = (Date.now() - startTimeRef.current) / 1000;
       const remaining = Math.max(0, startSecondsRef.current - elapsed);
+      startTimeRef.current = null;
       pausedSecondsRef.current = remaining;
       restart(getExpiryTimestamp(remaining), false);
     } else {
       // タイマーがまだ開始されていない場合
-      pausedSecondsRef.current = pausedSecondsRef.current ?? initialTime;
+      pausedSecondsRef.current = pausedSecondsRef.current ?? maxTime;
       restart(getExpiryTimestamp(pausedSecondsRef.current), false);
     }
-  }, [initialTime, restart]);
+  }, [maxTime, restart]);
 
   const endTurn = useCallback(() => {
     startTimeRef.current = null;
@@ -88,20 +93,10 @@ export const TimerProvider = ({ children, initialTime = 60 }: TimerProviderProps
     [restart, isRunning]
   );
 
-  // 指定した時間でタイマーをリセット（TurnChange用）
-  const resetWithDuration = useCallback(
-    (seconds: number) => {
-      startTimeRef.current = null;
-      startSecondsRef.current = seconds;
-      pausedSecondsRef.current = seconds;
-      restart(getExpiryTimestamp(seconds), false);
-    },
-    [restart]
-  );
-
   const value: TimerContextType = {
     totalSeconds,
-    maxTime: initialTime,
+    totalMilliseconds,
+    maxTime,
     isRunning,
     pauseTimer,
     resumeTimer,
