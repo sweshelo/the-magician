@@ -13,8 +13,8 @@ const unit = {
 
 test('2ページ目で6個から5個に減っても、次のタイマーを待たずに残りを表示する', () => {
   const { icons } = getUnitAbilities(unit, true);
-  expect(getIconPage(icons, 1).visible.map(icon => icon.name)).toEqual(['沈黙']);
-  expect(icons[2].disabled).toBe(true);
+  expect(getIconPage(icons, 1).visible.map(icon => icon.name)).toEqual(['加護']);
+  expect(icons[3].disabled).toBe(true);
   const reduced = getUnitAbilities({ ...unit, delta: unit.delta.slice(0, 5) }, true);
   expect(getIconPage(reduced.icons, 1)).toEqual({ visible: reduced.icons, rotate: false });
   expect(reduced.icons.every(icon => !icon.disabled)).toBe(true);
@@ -47,4 +47,19 @@ test('起動ボタンとアイコンで手番・使用済み・サーバー判�
     expect(icons[0].disabled).toBe(!allowed);
   }
   expect(getUnitAbilities({ isBooted: false }, true).canBoot).toBeUndefined();
+});
+
+test('行動制限・沈黙・起動を先頭に固定し、残りは付与順で並べる', () => {
+  const names = list =>
+    getUnitAbilities({ ...unit, delta: list.map(keyword) }, true).icons.map(icon => icon.name);
+  expect(names(['加護', '沈黙', '不屈', '起動', '貫通', '行動制限'])).toEqual([
+    '行動制限',
+    '沈黙',
+    '起動',
+    '加護',
+    '不屈',
+    '貫通',
+  ]);
+  expect(names(['貫通', '沈黙', '加護'])).toEqual(['沈黙', '貫通', '加護']);
+  expect(names(['不屈', '貫通', '加護'])).toEqual(['不屈', '貫通', '加護']);
 });

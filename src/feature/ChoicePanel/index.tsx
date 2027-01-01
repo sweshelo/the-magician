@@ -33,7 +33,7 @@ const ChoiceButton = ({
       <span className="text-white text-xs mb-1">{label}</span>
       <div className="relative w-full h-24 flex items-center justify-center">
         <button
-          className={`w-full h-full rounded-lg text-xl font-bold shadow transition-colors relative
+          className={`w-full h-full rounded-lg text-lg leading-tight font-bold shadow transition-colors relative whitespace-pre-line
             ${
               !disabled
                 ? 'bg-blue-500 text-white hover:bg-blue-600 cursor-pointer'
